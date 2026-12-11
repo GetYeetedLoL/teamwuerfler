@@ -6013,9 +6013,39 @@ function show(){
 }
 setTimeout(show,1500);
 
-let looking=false;
-setInterval(async()=>{
-  if(looking||busy||ONLINE.busy||document.hidden||document.querySelector("dialog[open]"))return;
+/* Countdown bei den anderen, waehrend einer wuerfelt */
+let countdown=null;
+function stopCountdown(){
+  if(!countdown)return;
+  clearTimeout(countdown.timer);countdown=null;
+  const c=$("count");c.hidden=true;c.replaceChildren();
+}
+function startCountdown(){
+  if(busy||countdown||CALM.matches||document.querySelector("dialog[open]"))return;
+  const c=$("count"),arena=el("div","arena counting"),stage=el("div","pstage"),orbit=el("div","orbit"),num=el("b","pnum");
+  const list=st.players.filter(p=>p.on);
+  list.forEach((p,i)=>{const s=el("div","sat");s.style.setProperty("--a",i/list.length*360+"deg");s.appendChild(face(p));orbit.appendChild(s)});
+  stage.append(orbit,num);arena.append(el("div","ptitle","Es wird gewürfelt …"),stage);
+  c.replaceChildren(arena);c.className="party";c.hidden=false;c.onclick=null;
+  orbit.animate([{rotate:"0deg"},{rotate:"360deg"}],{duration:3000,iterations:Infinity});
+  const colors=["#ff4d6d","#ff8a3d","#ffd23d","#7ae582","#22d3ee"];
+  countdown={timer:null};
+  const tick=n=>{
+    if(!n){num.textContent="…";countdown.timer=setTimeout(stopCountdown,12000);return}
+    arena.style.setProperty("--k",colors[n-1]);num.textContent=n;boom(n<=3?1.1:.7);
+    num.animate([{transform:"scale(3.2)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:500,easing:"cubic-bezier(.16,1,.3,1)"});
+    countdown.timer=setTimeout(()=>tick(n-1),840);
+  };
+  tick(5);
+}
+/* wer wuerfelt, sagt den anderen sofort Bescheid */
+const baseDraw=$("go").onclick;
+$("go").onclick=$("play").onclick=()=>{const was=busy;baseDraw();if(!was&&busy)ONLINE.live.send("draw")};
+
+let looking=false,again=false;
+async function look(){
+  if(busy||ONLINE.busy||document.querySelector("dialog[open]"))return;
+  if(looking){again=true;return}
   looking=true;
   try{
     const v=await ONLINE.versions();
@@ -6025,14 +6055,17 @@ setInterval(async()=>{
       ONLINE.stale=false;
       if(fresh&&Array.isArray(fresh.players)){
         st=Object.assign(st,fresh);normalize();syncSkill();
-        if((st.lastDraw&&st.lastDraw.at||0)!==drawnAt){show();if(result){say("Teams","Neue Teams sind da!");party()}}
+        if((st.lastDraw&&st.lastDraw.at||0)!==drawnAt){stopCountdown();show();if(result){say("Teams","Neue Teams sind da!");party()}}
         else{renderFriends();if(result){result.forEach(t=>t.rows.forEach(r=>r.p=st.players.find(p=>keyOf(p)===keyOf(r.p))||r.p))}renderLobby()}
       }
     }
     if(v.matches!==ONLINE.vers.matches)await refreshStats(true);
   }catch(e){}
   looking=false;
-},3000);
+  if(again){again=false;look()}
+}
+ONLINE.live.on=what=>what==="draw"?startCountdown():look();
+setInterval(look,5000); /* Netz fuer den Fall, dass die Live-Leitung ausfaellt */
 
 const me=document.querySelector(".top .me");
 me.insertBefore(btn("small","⎋ "+ONLINE.name+(ONLINE.admin?" (Admin)":""),()=>{if(confirm("Abmelden?"))ONLINE.logout()}),me.firstChild);
@@ -6101,6 +6134,22 @@ async function putBlob(key,data){
   vers[key]=rows[0].version;
 }
 
+/* ----- Live-Leitung: schickt nur ein Zeichen ("draw", "state"), nie Daten ----- */
+const live={
+  on:()=>{},sock:null,ref:0,
+  push(topic,event,payload){
+    if(this.sock&&this.sock.readyState===1)this.sock.send(JSON.stringify({topic,event,payload,ref:String(++this.ref)}));
+  },
+  send(what){this.push("realtime:gy","broadcast",{type:"broadcast",event:what,payload:{}})},
+  connect(){
+    const s=this.sock=new WebSocket(CFG.url.replace(/^http/,"ws")+"/realtime/v1/websocket?apikey="+encodeURIComponent(CFG.key)+"&vsn=1.0.0");
+    s.onopen=()=>{this.push("realtime:gy","phx_join",{config:{broadcast:{self:false},presence:{key:""}}});this.on("state")};
+    s.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic==="realtime:gy"&&m.event==="broadcast")this.on(m.payload.event)};
+    s.onclose=()=>setTimeout(()=>this.connect(),3000);
+  }
+};
+setInterval(()=>live.push("phoenix","heartbeat",{}),25000);
+
 /* ----- Liste speichern: nacheinander, nie einen neueren Stand ueberschreiben ----- */
 let stateText="null",saving=Promise.resolve(),pending=0;
 async function writeState(text){
@@ -6112,7 +6161,7 @@ async function writeState(text){
     if(!rows.length){ONLINE.stale=true;return}
     vers.state=rows[0].version;
   }
-  stateText=text;
+  stateText=text;live.send("state");
 }
 async function readState(){const d=await getBlob("state");stateText=d?await openText(d):"null";return stateText}
 let matches=[];
@@ -6176,7 +6225,7 @@ const ONLINE=window.ONLINE={
     const name=kind==="c"?icons.champ[id]:icons.spell[id];
     return name?root+(kind==="c"?"champion/":"spell/")+name:"data:,";
   },
-  versions,vers,readState,
+  versions,vers,readState,live,
   logout(){localStorage.removeItem(STORE);location.reload()}
 };
 
@@ -6188,7 +6237,7 @@ function form(msg){
     const known=session&&session.key;
     f.code.parentNode.hidden=!!known;f.code.required=!known;
     if(session&&session.name)f.name_.value=session.name;
-    f.onsubmit=e=>{e.preventDefault();box.querySelector(".gmsg").textContent="Einen Moment …";done({name:f.name_.value.trim().toLowerCase(),pass:f.pass.value,code:f.code.value.trim()})};
+    f.onsubmit=e=>{e.preventDefault();box.querySelector(".gmsg").textContent="Einen Moment …";done({name:f.name_.value.trim().toLowerCase().split("@")[0],pass:f.pass.value,code:f.code.value.trim()})};
   });
 }
 async function signIn(){
@@ -6226,6 +6275,7 @@ async function signIn(){
   if(!admin)document.documentElement.classList.add("viewer");
   /* erst jetzt die App starten, in der urspruenglichen Reihenfolge */
   for(const s of document.querySelectorAll('script[type="text/x-app"]')){const n=document.createElement("script");n.textContent=s.textContent;document.body.appendChild(n)}
+  live.connect();
   $q("#gate").remove();
 })().catch(e=>{const g=$q("#gate");if(g){g.hidden=false;g.querySelector(".gmsg").textContent="Fehler beim Laden: "+e.message}});
 })();
