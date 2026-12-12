@@ -6731,6 +6731,41 @@ $("fmt").appendChild(btn("showgo","Siegerehrung",()=>{
   if(!day)return alert("Noch keine Spiele gespeichert.");
   startShow(day);$("showNext").focus();
 }));
+
+/* ===== Bann-Info in den Text-Chat der beiden Channels, nach dem Spiel wieder geloescht ===== */
+function banNote(i){
+  const foes=result[1-i].rows.map(r=>r.p);
+  const no=foes.filter(p=>p.ban).map(p=>"• "+p.name+": "+p.ban);
+  const ideas=foes.map(p=>{const t=banTargets(p);return t.length?"• "+p.name+": "+t.map(e=>e.n+" ("+e.g+"×, "+pct(e.w/e.g)+" Siege)").join(", "):""}).filter(Boolean);
+  return "**Bann-Info für "+result[i].name+"** (verschwindet nach dem Spiel)\n\n🚫 **Bannverbot, diese dürft ihr nicht bannen:**\n"+(no.join("\n")||"• keine")+
+    "\n\n🎯 **Bann-Ideen:**\n"+(ideas.join("\n")||"• keine, zu wenig Spiele");
+}
+/* loescht die alten Nachrichten und schickt mit post=true neue; Rueckgabe: Fehlertext oder "" */
+async function banNotes(post){
+  const old=[].concat(st.discordMsgs||[]),body={};
+  if(old.length)body.remove=old;
+  if(post&&result&&result.length===2)body.notes=[banNote(0),banNote(1)];
+  if(!body.remove&&!body.notes)return "";
+  let info;try{info=await discordCall(body)}catch(e){return "Discord ist nicht erreichbar."}
+  if(!("sent" in info))return location.hostname==="localhost"?oldStarter:"Die Discord-Funktion in Supabase muss neu eingespielt werden.";
+  if(info.ok===false)return info.msg;
+  st.discordMsgs=[].concat(info.sent||[]);save();
+  return info.msg||"";
+}
+if($("dmove"))$("dmove").onclick=async()=>{
+  if(moving)return;
+  $("dresult").replaceChildren();
+  await discordMove();
+  if(!/verschoben/.test($("dresult").textContent))return;
+  const problem=await banNotes(true);
+  $("dresult").append(el("div","",problem?"Bann-Info nicht geschickt: "+problem:"Bann-Info steht im Chat beider Channels."));
+  if(problem)$("dresult").className="lcheck v2add bad";
+};
+const gatherOver=gameOver;
+gameOver=function(){if(!waitingResult)banNotes(false);return gatherOver()};
+const plainDodgeClick=$("dodge").onclick;
+$("dodge").onclick=e=>{banNotes(false);plainDodgeClick(e)};
+renderLobby();
 </script>
 
 <style>
