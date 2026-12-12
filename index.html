@@ -6680,6 +6680,44 @@ storm=function(){};
 /* Abwaehlen ist still; nur der Knopf "Dodgen" zeigt die Einblendung noch */
 const loudDodge=dodge;
 dodge=name=>{if(name==="Die ganze Lobby")loudDodge(name)};
+
+/* ===== "Spiel ist zu Ende" holt alle wieder in einen Channel (den ersten) ===== */
+async function discordGather(){
+  if(!LIVE||!result||result.length!==2)return;
+  const rows=result.flatMap(t=>t.rows).map(r=>r.p),ids=rows.map(p=>p.discord).filter(Boolean);
+  if(!ids.length)return;
+  let info;try{info=await discordCall({teams:[ids,[]]})}catch(e){info={ok:false,msg:oldStarter,results:[]}}
+  const res=[].concat(info.results||[]),done=res.filter(r=>r.ok).length;
+  /* wer schon raus ist aus dem Voice, braucht keine Fehlermeldung */
+  const lines=res.filter(r=>!r.ok&&!/keinem Voice/.test(r.why)).map(r=>(rows.find(p=>p.discord===r.id)?.name||r.id)+": "+r.why);
+  const out=$("dresult");if(!out)return;
+  out.replaceChildren(el("b","",info.ok?done+" von "+rows.length+" zurück in „"+CHANNELS[0]+"“":info.msg));
+  if(lines.length)out.append(el("div","",lines.join(" · ")));
+  out.className="lcheck "+(info.ok&&!lines.length?"good":"bad");
+}
+/* Warten aufs Ergebnis, jederzeit abbrechbar */
+let waitRun=0,waitTick=0;
+function endWait(){waitRun++;clearInterval(waitTick);waitingResult=0;renderLobby()}
+gameOver=async function(){
+  if(waitingResult)return;
+  discordGather();
+  const run=++waitRun,before=RAW.length,start=Date.now();waitingResult=1;
+  const show=()=>{
+    waitingResult=Math.round((Date.now()-start)/1000)||1;
+    const b=document.querySelector(".gameover");if(!b)return;
+    b.textContent="Warte auf das Ergebnis … "+waitingResult+" s";b.disabled=true;
+    if(!b.parentNode.querySelector(".waitstop"))b.after(btn("small waitstop","Abbrechen",endWait));
+  };
+  clearInterval(waitTick);waitTick=setInterval(show,1000);show();
+  for(let i=0;i<45&&run===waitRun&&RAW.length===before;i++){
+    try{await refreshStats(true)}catch(e){}
+    if(run===waitRun&&RAW.length===before)await new Promise(r=>setTimeout(r,4000));
+  }
+  if(run!==waitRun)return;
+  endWait();
+  say("Spielende",RAW.length>before?"Ergebnis ist da!":"Der Client hat noch nichts. Ist LoL offen und warst du im Spiel?");
+};
+renderLobby();
 </script>
 
 <style>
