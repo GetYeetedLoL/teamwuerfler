@@ -5549,6 +5549,8 @@ dialog.v2dlg *:not(.face):not(img):not(i){border-radius:0!important}
 dialog.draft h2{font-size:clamp(30px,4vw,48px);text-transform:uppercase}
 /* Siegerehrung bleibt stehen: keine Oeffnen-Animation, die nach jeder Spannungsphase neu startet */
 dialog#showBox[open]:not(.tense),dialog#nightBox[open]{animation:none}
+.nav button.showgo,.nav button.showgo:hover{background:linear-gradient(#e8c87a,#b8934f);color:#141004;box-shadow:none}
+.nav button.showgo:hover{filter:brightness(1.12)}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -6722,6 +6724,13 @@ gameOver=async function(){
   say("Spielende",RAW.length>before?"Ergebnis ist da!":"Der Client hat noch nichts. Ist LoL offen und warst du im Spiel?");
 };
 renderLobby();
+
+/* ===== Siegerehrung direkt aus der oberen Leiste ===== */
+$("fmt").appendChild(btn("showgo","Siegerehrung",()=>{
+  const day=nightDays()[0];
+  if(!day)return alert("Noch keine Spiele gespeichert.");
+  startShow(day);$("showNext").focus();
+}));
 </script>
 
 <style>
