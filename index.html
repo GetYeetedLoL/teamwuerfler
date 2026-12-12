@@ -5662,10 +5662,16 @@ runEvent=function(){
 /* ===== Kacheln: Target-Bans, Verbote, Tilt-Schutz ===== */
 function banTargets(p){
   if(!p.riot||p.skill<5)return[]; /* Champions bleiben unter Stärke 5 verdeckt */
-  const c={};MATCHES.forEach(m=>m.players.forEach(x=>{if(x.name!==p.riot)return;const e=c[x.champion]||(c[x.champion]={n:x.champion,g:0,w:0});e.g++;if(x.win)e.w++}));
-  const no=String(p.ban||"").split(",").map(x=>lc(slug(x)));
-  return Object.values(c).filter(e=>e.g>=2&&!no.includes(lc(slug(e.n)))).sort((a,b)=>(b.g+2*b.w)-(a.g+2*a.w)).slice(0,2);
+  const key=n=>lc(slug(n)),c={};
+  MATCHES.forEach(m=>m.players.forEach(x=>{if(x.name!==p.riot)return;const e=c[key(x.champion)]||(c[key(x.champion)]={n:x.champion,g:0,w:0});e.g++;if(x.win)e.w++}));
+  const no=String(p.ban||"").split(",").map(key);
+  const rank=e=>e.g+2*e.w;
+  /* zuerst die eingetragenen Mains; ohne Mains nur, was oft gespielt und oft gewonnen wurde */
+  const list=p.mains&&p.mains.length?p.mains.map(n=>({n,g:0,w:0,...c[key(n)],main:true})):Object.values(c).filter(e=>e.g>=3&&e.w/e.g>=.6);
+  return list.filter(e=>!no.includes(key(e.n))).sort((a,b)=>rank(b)-rank(a)).slice(0,2);
 }
+/* "Main · 2/3 gewonnen" bzw. nur "Main", wenn er bei euch noch nicht gespielt wurde */
+const banInfo=e=>[e.main?"Main":"",e.g?e.w+"/"+e.g+" gewonnen":""].filter(Boolean).join(" · ");
 const baseSlot=slot;
 slot=function(row,role){
   const li=baseSlot(row,role);if(!row)return li;
@@ -5675,7 +5681,7 @@ slot=function(row,role){
     p.ban.split(",").map(x=>x.trim()).filter(Boolean).forEach(n=>{const c=el("i");c.append(champPic(n),n);box.appendChild(c)});ban.replaceWith(box)}
   const t=banTargets(p);
   if(t.length){const box=el("span","tbans");box.appendChild(el("b","","🎯 Bannen"));
-    t.forEach(e=>{const c=el("i");c.append(champPic(e.n),e.n+" · "+e.g+"× "+pct(e.w/e.g));box.appendChild(c)});w.appendChild(box)}
+    t.forEach(e=>{const c=el("i");c.append(champPic(e.n),e.n+" · "+banInfo(e));box.appendChild(c)});w.appendChild(box)}
   if(tilted3(p))w.appendChild(el("span","tiltmark","🛟 Tilt-Schutz: bekommt Verstärkung"));
   return li;
 };
@@ -6736,7 +6742,7 @@ $("fmt").appendChild(btn("showgo","Siegerehrung",()=>{
 function banNote(i){
   const foes=result[1-i].rows.map(r=>r.p);
   const no=foes.filter(p=>p.ban).map(p=>"• "+p.name+": "+p.ban);
-  const ideas=foes.map(p=>{const t=banTargets(p);return t.length?"• "+p.name+": "+t.map(e=>e.n+" ("+e.g+"×, "+pct(e.w/e.g)+" Siege)").join(", "):""}).filter(Boolean);
+  const ideas=foes.map(p=>{const t=banTargets(p);return t.length?"• "+p.name+": "+t.map(e=>e.n+" ("+banInfo(e)+")").join(", "):""}).filter(Boolean);
   return "**Bann-Info für "+result[i].name+"** (verschwindet nach dem Spiel)\n\n🚫 **Bannverbot, diese dürft ihr nicht bannen:**\n"+(no.join("\n")||"• keine")+
     "\n\n🎯 **Bann-Ideen:**\n"+(ideas.join("\n")||"• keine, zu wenig Spiele");
 }
