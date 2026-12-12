@@ -6683,17 +6683,21 @@ dodge=name=>{if(name==="Die ganze Lobby")loudDodge(name)};
 
 /* ===== "Spiel ist zu Ende" holt alle wieder in einen Channel (den ersten) ===== */
 async function discordGather(){
-  if(!LIVE||!result||result.length!==2)return;
+  /* jeder Grund, warum niemand verschoben wird, wird angezeigt statt still zu scheitern */
+  const tell=text=>{const out=$("dresult");if(out){out.replaceChildren(el("b","",text));out.className="lcheck v2add bad"}alert("Zurück in „"+CHANNELS[0]+"“ hat nicht geklappt: "+text)};
+  if(!LIVE)return;
+  if(!result||result.length!==2)return tell("Das geht nur mit genau zwei Teams.");
   const rows=result.flatMap(t=>t.rows).map(r=>r.p),ids=rows.map(p=>p.discord).filter(Boolean);
-  if(!ids.length)return;
+  if(!ids.length)return tell("Bei keinem in diesen Teams ist eine Discord-ID eingetragen.");
   let info;try{info=await discordCall({teams:[ids,[]]})}catch(e){info={ok:false,msg:oldStarter,results:[]}}
+  if(!info.ok)return tell(info.msg||"Discord antwortet nicht.");
   const res=[].concat(info.results||[]),done=res.filter(r=>r.ok).length;
-  /* wer schon raus ist aus dem Voice, braucht keine Fehlermeldung */
-  const lines=res.filter(r=>!r.ok&&!/keinem Voice/.test(r.why)).map(r=>(rows.find(p=>p.discord===r.id)?.name||r.id)+": "+r.why);
+  const lines=res.filter(r=>!r.ok).map(r=>(rows.find(p=>p.discord===r.id)?.name||r.id)+": "+r.why);
+  if(!done)return tell(lines.join("\n")||"Niemand wurde verschoben.");
   const out=$("dresult");if(!out)return;
-  out.replaceChildren(el("b","",info.ok?done+" von "+rows.length+" zurück in „"+CHANNELS[0]+"“":info.msg));
+  out.replaceChildren(el("b","",done+" von "+rows.length+" zurück in „"+CHANNELS[0]+"“"));
   if(lines.length)out.append(el("div","",lines.join(" · ")));
-  out.className="lcheck "+(info.ok&&!lines.length?"good":"bad");
+  out.className="lcheck v2add "+(lines.length?"bad":"good");
 }
 /* Warten aufs Ergebnis, jederzeit abbrechbar */
 let waitRun=0,waitTick=0;
