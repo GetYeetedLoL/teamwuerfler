@@ -89,6 +89,7 @@ main.room.red{--them:#3fa9f5}
 .mine .txt{position:relative;padding:8px 12px;display:flex;flex-direction:column;min-width:0}.mine .txt small{color:var(--gold);font-weight:600}
 .mine .txt b{font:700 30px/1.05 var(--head);text-transform:uppercase;color:var(--hi)}.mine .txt i{font-style:normal;font-size:13px;color:var(--fg)}
 .mine .best:not(:disabled):hover b{text-decoration:underline;text-decoration-thickness:2px}
+.mine .chosen{box-shadow:inset 0 0 0 2px var(--us)}.ideas button.chosen small,.mine .best.chosen small{color:var(--us)}
 .mine h2{margin:0 0 6px;font-size:16px}.ideas{padding:8px 12px 8px 0;min-width:0}
 .ideas .row{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
 .ideas button{display:flex;align-items:center;gap:8px;text-align:left;min-width:0}.ideas button:hover b{text-decoration:underline}
@@ -139,8 +140,11 @@ let token=(/[#&]t=([a-f0-9]{32})/.exec(location.hash)||[])[1]||"";
 const lobby=(/[#&]l=([a-f0-9]{32})/.exec(location.hash)||[])[1]||"";
 let me=localStorage.getItem("gy-me")||"",L=null,seen="",shownLobby="";
 const ROLES=["Top","Jungle","Mid","ADC","Support"],CODE={TOP:0,JGL:1,MID:2,ADC:3,SUP:4};
-let voter=localStorage.getItem("gy-voter");
-if(!/^[a-z0-9]{8,20}$/.test(voter||"")){voter=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("");localStorage.setItem("gy-voter",voter)}
+/* Stimmen gehoeren zur Person, nicht zum Geraet: gleicher Name = eine Stimme, egal wo */
+const idOf=s=>{let a=2166136261,b=5381;for(const x of s){const n=x.codePointAt(0);a=Math.imul(a^n,16777619);b=Math.imul(b,33)+n|0}return"n"+((a>>>0).toString(36)+(b>>>0).toString(36)).padEnd(10,"0")};
+let device=localStorage.getItem("gy-voter");
+if(!/^[a-z0-9]{8,20}$/.test(device||"")){device=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("");localStorage.setItem("gy-voter",device)}
+let voter=me?idOf(me):device;
 let d=null,sel={kind:"ban",slot:0},champs=[],byKey={},ver="",last="",query="";
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
@@ -178,7 +182,8 @@ async function send(kind,slot,c){
   return false;
 }
 async function vote(c){
-  const {kind}=sel;let slot=sel.slot;
+  let {kind,slot}=sel;
+  if(kind==="pick"&&slot===mySlot())kind="want"; /* fuer sich selbst waehlt man, ohne Abstimmung */
   if(kind==="ban"){const had=[0,1,2,3,4].find(i=>(d.board["ban:"+i+":"+c.id]||[]).includes(voter));slot=had??0}
   if(await send(kind,slot,c)&&(kind==="foe"||kind==="fban")){
     const free=[0,1,2,3,4].find(i=>!proposals(kind,i).length);if(free!=null){sel={kind,slot:free};draw()}
@@ -232,7 +237,7 @@ function room(){
     r.us=[0,1,2,3,4].map(i=>{const p=proposals("lock",i)[0];return p?{c:p.c,state:"done"}:null});r.them=[0,1,2,3,4].map(i=>{const p=proposals("foe",i)[0];return p?{c:p.c,state:"done"}:null});
   }
   r.gone=new Set([...r.usBans,...r.themBans,...r.us.map(x=>x&&x.state==="done"&&x.c),...r.them.map(x=>x&&x.c)].filter(Boolean).map(c=>c.id));
-  r.us=r.us.map((x,i)=>{if(x)return x;const p=proposals("pick",i).find(p=>!r.gone.has(p.c.id));return p?{c:p.c,state:"plan",v:p.v}:null});
+  r.us=r.us.map((x,i)=>{if(x)return x;const w=proposals("want",i)[0];if(w&&!r.gone.has(w.c.id))return{c:w.c,state:"want"};const p=proposals("pick",i).find(p=>!r.gone.has(p.c.id));return p?{c:p.c,state:"plan",v:p.v}:null});
   if(!l)votes.forEach(p=>r.gone.add(p.c.id));
   return r;
 }
@@ -290,6 +295,8 @@ function banIdeas(r){
 const splash=c=>"url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/"+c.id+"_0.jpg')";
 const art=c=>{const a=el("span","art");if(c)a.style.backgroundImage=splash(c);return a};
 const stimmen=n=>n+(n===1?" Stimme":" Stimmen");
+/* wer dafuer gestimmt hat */
+const namen=v=>{const n=(d.data.players||[]).map(p=>p.n).filter(n=>v.includes(idOf(n))),rest=v.length-n.length;if(rest)n.push(n.length?"+"+rest:stimmen(rest));return n.join(", ")};
 const pick=(kind,slot)=>{sel={kind,slot};draw()};
 const mySlot=()=>{const m=lobby&&L&&mine();return m&&CODE[m.role]!=null?CODE[m.role]:-1};
 let R=null;
@@ -317,7 +324,7 @@ function strip(side,i,x,tip,r){
   const b=btn("slotb",()=>pick(us?"pick":"foe",i));b.dataset.k=key;b.disabled=!us&&r.live;
   const like=us?[]:foePool(i);
   b.append(art(c),el("small","",ROLES[i]+(p?", "+p.n:"")),el("b","",c?c.name:"Offen"),
-    el("i","",state==="done"?(r.live&&!us?"gelockt, Rolle geschätzt":"gelockt"):state==="hover"?"wird überlegt":state==="plan"?stimmen(x.v.length):state==="tip"?(comp==="dice"?"gewürfelt":"unser Tipp"):like.length?"spielt gern "+like.slice(0,2).map(c=>c.name).join(", "):""));
+    el("i","",state==="done"?(r.live&&!us?"gelockt, Rolle geschätzt":"gelockt"):state==="hover"?"wird überlegt":state==="want"?"will das spielen":state==="plan"?stimmen(x.v.length)+": "+namen(x.v):state==="tip"?(comp==="dice"?"gewürfelt":"unser Tipp"):like.length?"spielt gern "+like.slice(0,2).map(c=>c.name).join(", "):""));
   box.appendChild(b);
   if(state==="done")box.classList.add("locked");
   if(us&&!r.live&&on&&c){const a=btn("again lock",()=>send("lock",i,c));a.textContent=state==="done"?"Lösen":"Locken";a.setAttribute("aria-label",c.name+(state==="done"?" wieder lösen":" für "+ROLES[i]+" locken"));a.dataset.k="lock"+i;box.appendChild(a)}
@@ -329,7 +336,7 @@ function banRow(r,us){
   list.forEach((c,i)=>{
     const p=us&&!c?plan.shift():null,b=btn((c?"done":p?"plan":"")+(sel.kind===(us?"ban":"fban")&&(us||sel.slot===i)?" sel":""),()=>pick(us?"ban":"fban",us?0:i));
     b.dataset.k=(us?"ub":"tb")+i;b.disabled=!us&&r.live;
-    b.setAttribute("aria-label",(us?"Unser Bann ":"Bann der Gegner ")+(i+1)+(c?": "+c.name:p?", vorgeschlagen: "+p.c.name:", offen"));b.title=c?c.name:p?p.c.name+", "+stimmen(p.v.length):us?"Bann vorschlagen":"Bann der Gegner eintragen";
+    b.setAttribute("aria-label",(us?"Unser Bann ":"Bann der Gegner ")+(i+1)+(c?": "+c.name:p?", vorgeschlagen: "+p.c.name:", offen"));b.title=c?c.name:p?p.c.name+", "+stimmen(p.v.length)+": "+namen(p.v):us?"Bann vorschlagen":"Bann der Gegner eintragen";
     if(c||p)b.appendChild(img(c||p.c));if(p)b.appendChild(el("em","",p.v.length));
     row.appendChild(b);
   });
@@ -338,19 +345,26 @@ function banRow(r,us){
 /* das eigene Fenster: bester Pick fuer dich und weitere Ideen, rechnet nach jedem Bann und Pick neu */
 function minePanel(r,k,tips){
   const i=mySlot();R.mine.hidden=i<0;if(i<0)return;
-  const x=r.us[i],done=x&&x.state==="done",lane=r.them[i],go=(s,c)=>{sel={kind:"pick",slot:s};vote(c)};
-  let list=rank(i,r,k);const t=tips[i];
-  if(t){const at=list.findIndex(o=>o.c===t);list.unshift(at>=0?list.splice(at,1)[0]:{c:t,why:["gewürfelt"]})}
-  const top=done?{c:x.c,why:[lane?"gegen "+lane.c.name:"Gegner auf "+ROLES[i]+" noch offen"]}:list[0];
+  const x=r.us[i],done=x&&x.state==="done",want=x&&x.state==="want"?x.c:null,lane=r.them[i],go=(s,c)=>{sel={kind:"pick",slot:s};vote(c)};
+  /* ohne die eigene Wahl gerechnet, damit Vorschlag Nr. 1 stehen bleibt, auch wenn man etwas anderes nimmt */
+  const r0=done?r:{...r,us:r.us.map((o,j)=>j===i?null:o)},k0=COMPS.find(o=>o.k===comp)||advise(r0).best;
+  const list=rank(i,r0,k0),put=(c,why)=>{const at=list.findIndex(o=>o.c===c),o=at>=0?list.splice(at,1)[0]:{c,why:[]};return{...o,why:why?[why]:o.why}};
+  if(comp==="dice"&&dice[i]&&!r.gone.has(dice[i].id))list.unshift(put(dice[i],"gewürfelt"));
+  const top=done?{c:x.c,why:[lane?"gegen "+lane.c.name:"Gegner auf "+ROLES[i]+" noch offen"]}:list.shift();
   if(!top){R.mine.hidden=true;return}
-  const votes=(d.board["pick:"+i+":"+top.c.id]||[]),big=btn("best"+(done?" done":""),()=>{if(!done)go(i,top.c)}),txt=el("span","txt");
-  big.dataset.k="best";big.disabled=done;
-  txt.append(el("small","",done?"Du spielst, "+ROLES[i]:"Dein bester Pick, "+ROLES[i]),el("b","",top.c.name),el("i","",(top.why.slice(0,3).join(", ")||"passt zur Rolle")+(votes.length?", "+stimmen(votes.length):"")));
+  const lead=[];
+  if(!done){
+    if(want&&want!==top.c)lead.push(put(want));
+    proposals("pick",i).filter(o=>o.c!==top.c&&o.c!==want&&!r.gone.has(o.c.id)).slice(0,2).forEach(o=>lead.push(put(o.c,"Idee von "+namen(o.v))));
+  }
+  const chosen=want===top.c,big=btn("best"+(done?" done":"")+(chosen?" chosen":""),()=>{if(!done)go(i,top.c)}),txt=el("span","txt");
+  big.dataset.k="best";big.disabled=done;if(!done)big.setAttribute("aria-pressed",chosen);
+  txt.append(el("small","",(done?"Du spielst, ":chosen?"Deine Wahl, ":"Vorschlag Nr. 1, ")+ROLES[i]),el("b","",top.c.name),el("i","",top.why.slice(0,3).join(", ")||"passt zur Rolle"));
   big.append(art(top.c),txt);
   const side=el("div","ideas"),row=el("div","row");
-  const more=done?[0,1,2,3,4].filter(j=>tips[j]&&j!==i).map(j=>({c:tips[j],why:[ROLES[j]+(owner(j)?", "+owner(j).n:"")],s:j})):list.slice(1,5).map(o=>({...o,s:i}));
+  const more=done?[0,1,2,3,4].filter(j=>tips[j]&&j!==i).map(j=>({c:tips[j],why:[ROLES[j]+(owner(j)?", "+owner(j).n:"")],s:j})):lead.concat(list).slice(0,4).map(o=>({...o,s:i}));
   side.append(el("h2","",done?(more.length?"Dazu passen":"Euer Team steht"):"Auch gut"),row);
-  more.slice(0,4).forEach(o=>{const b=btn("",()=>go(o.s,o.c)),w=el("span");b.dataset.k="idea"+o.c.id;w.append(el("b","",o.c.name),el("small","",o.why[0]||"passt zur Rolle"));b.append(img(o.c),w);row.appendChild(b)});
+  more.slice(0,4).forEach(o=>{const mein=!done&&o.c===want,b=btn(mein?"chosen":"",()=>go(o.s,o.c)),w=el("span");if(!done)b.setAttribute("aria-pressed",mein);b.dataset.k="idea"+o.c.id;w.append(el("b","",o.c.name),el("small","",mein?"Deine Wahl":o.why[0]||"passt zur Rolle"));b.append(img(o.c),w);row.appendChild(b)});
   R.mine.replaceChildren(big,side);
 }
 /* Bannverbote stehen immer oben. Bannt jemand eins davon, wird gewarnt */
@@ -377,6 +391,7 @@ function headline(r){
   if(n&&n.k==="ban"&&sel.kind==="ban")return[n.us?"Ihr bannt gerade":"Die Gegner bannen",help];
   if(n&&n.k==="pick"&&!n.us)return["Die Gegner wählen",help];
   const turn=n&&n.k==="pick"&&[].concat(n.r||[]).includes(sel.slot);
+  if(sel.kind==="pick"&&sel.slot===mySlot())return[turn?"Du bist dran":"Was spielst du?","Tippe auf deinen Champion. Noch mal tippen nimmt ihn zurück."];
   return[{ban:"Wen bannen wir?",pick:who?(turn?who.n+" ist dran":"Was spielt "+who.n+"?"):ROLES[sel.slot],foe:"Gegner auf "+ROLES[sel.slot],fban:"Banns der Gegner"}[sel.kind],help];
 }
 function draw(){
@@ -419,9 +434,9 @@ function draw(){
     cards=voted.map(v=>({c:v.c,v:v.v,why:(ideas.find(x=>x.c===v.c)||{why:[]}).why})).concat(ideas.filter(x=>!voted.some(v=>v.c===x.c))).slice(0,5);
   }
   R.tips.hidden=!cards.length||sel.kind==="pick"&&sel.slot===mySlot();
-  R.tips.replaceChildren(...cards.map(x=>{const b=btn(x.v&&x.v.includes(voter)?"mine":"",()=>vote(x.c));b.dataset.k="c"+x.c.id;b.append(art(x.c),el("b","",x.c.name),el("small","",x.why.slice(0,2).join(", ")||(x.v?"von euch vorgeschlagen":comp==="dice"&&x.c===tips[sel.slot]?"gewürfelt":"passt zur Rolle")));if(x.v){const e=el("em","",x.v.length);e.title=stimmen(x.v.length);b.appendChild(e)}return b}));
+  R.tips.replaceChildren(...cards.map(x=>{const b=btn(x.v&&x.v.includes(voter)?"mine":"",()=>vote(x.c));b.dataset.k="c"+x.c.id;b.append(art(x.c),el("b","",x.c.name),el("small","",x.v?namen(x.v):x.why.slice(0,2).join(", ")||(x.v?namen(x.v):comp==="dice"&&x.c===tips[sel.slot]?"gewürfelt":"passt zur Rolle")));if(x.v){const e=el("em","",x.v.length);e.title=stimmen(x.v.length)+": "+namen(x.v);b.appendChild(e)}return b}));
 
-  const good=new Set(cards.map(x=>x.c)),mineVotes=new Set(proposals(sel.kind,sel.kind==="ban"?null:sel.slot).filter(p=>p.v.includes(voter)).map(p=>p.c));
+  const good=new Set(cards.map(x=>x.c)),own=sel.kind==="pick"&&sel.slot===mySlot(),mineVotes=new Set(own?(r.us[sel.slot]&&r.us[sel.slot].state==="want"?[r.us[sel.slot].c]:[]):proposals(sel.kind,sel.kind==="ban"?null:sel.slot).filter(p=>p.v.includes(voter)).map(p=>p.c));
   const planned=new Set(r.live?[]:r.votes.map(v=>v.c.id));
   [...R.grid.children].forEach(b=>{
     const id=b.c.id,mark=mineVotes.has(b.c),off=!mark&&(no.has(id)||r.gone.has(id)&&!(planned.has(id)&&sel.kind!=="pick"));
@@ -433,7 +448,7 @@ function draw(){
   COMPS.forEach(x=>{const b=btn(comp===x.k?"on":"",()=>setPlan(x.k,[]));b.textContent=x.n;b.dataset.k="p"+x.k;bar.appendChild(b)});
   const rnd=btn(comp==="dice"?"on":"",()=>{const now=dice.slice();for(let i=0;i<5;i++)roll(i,now);setPlan("dice",now)});rnd.textContent=comp==="dice"?"Neu würfeln":"Würfeln";rnd.dataset.k="dice";bar.appendChild(rnd);
   const open=tips.map((c,i)=>c&&!r.us[i]?[i,c]:null).filter(Boolean);
-  if(open.length){const all=btn("all",async()=>{all.disabled=true;for(const [i,c] of open)if(!(d.board["pick:"+i+":"+c.id]||[]).includes(voter)&&!await send("pick",i,c))break;all.disabled=false});all.textContent="Für alle Tipps stimmen";bar.appendChild(all)}
+  if(open.length){const all=btn("all",async()=>{all.disabled=true;for(const [i,c] of open)if(!(d.board["pick:"+i+":"+c.id]||[]).includes(voter)&&!await send(i===mySlot()?"want":"pick",i,c))break;all.disabled=false});all.textContent="Für alle Tipps stimmen";bar.appendChild(all)}
   const say2=el("p","");if(comp!=="dice")say2.append(el("b","",k.n+": "));say2.append(comp==="dice"?"Zufällig, aber passend zur Rolle. Einzelne Rollen links neu würfeln.":comp?k.why:adv.why);if(d.plan&&d.plan.by)say2.append(el("small","",d.plan.by===me?"Von dir für alle gewählt.":"Für alle gewählt von "+d.plan.by+"."));R.plan.replaceChildren(bar,say2);
 
   if(!app.contains(R.mid)){app.replaceChildren(R.top,R.us,R.mid,R.them);R.grid.scrollTop=0}
@@ -501,7 +516,7 @@ async function load(){
 }
 /* ---- Ein Link fuer alle: Name antippen, live mitschauen, beim Start in den eigenen Draft ---- */
 const mine=()=>{for(let s=0;s<(L.teams||[]).length;s++){const r=L.teams[s].rows.find(r=>r.n===me);if(r)return{side:s,role:r.role}}return null};
-function choose(name){me=name;localStorage.setItem("gy-me",name);seen="";shownLobby="";token="";d=null;lobbyStep()}
+function choose(name){me=name;voter=me?idOf(me):device;localStorage.setItem("gy-me",name);seen="";shownLobby="";token="";d=null;lobbyStep()}
 function whoBar(){
   const bar=el("div","who"),m=L&&mine();
   const b=btn("",()=>choose(""));b.textContent="Nicht du?";
