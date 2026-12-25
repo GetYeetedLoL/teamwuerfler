@@ -58,7 +58,7 @@ main.room.red{--them:#3fa9f5}
 .strip>button.slotb:disabled{cursor:default}
 .strip .art{position:absolute;inset:0;background:center 18%/cover}
 .strip .art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(1,10,19,.92),rgba(1,10,19,.15) 75%)}
-.strip.tip .art{filter:grayscale(1);opacity:.42}.strip.open b{color:var(--mut);opacity:.7}.strip.plan .art,.strip.hover .art{opacity:.62}
+.strip.tip .art{filter:grayscale(1);opacity:.42}.strip.open b{color:var(--mut);opacity:.7}.strip.plan .art{opacity:.62}
 .strip .slotb>*:not(.art){position:relative}
 .strip small{font-size:13px;color:var(--fg)}
 .strip b{font:700 clamp(18px,1.7vw,27px)/1.05 var(--head);text-transform:uppercase;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -114,6 +114,16 @@ main.room.red{--them:#3fa9f5}
 .plans button{padding:5px 11px;border:1px solid var(--line);font-size:14px}
 .plans button.on{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
 .plans .all{margin-left:auto;border-color:var(--us);color:var(--hi)}
+/* Rollen tauschen */
+.strip .grip{position:absolute;top:6px;right:6px;z-index:2;width:36px;height:36px;display:grid;place-items:center;background:rgba(1,10,19,.72);border:1px solid var(--line);color:var(--fg);cursor:grab;touch-action:none}
+.strip .grip svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.strip .grip:hover,.strip .grip[aria-pressed=true]{color:var(--bg);background:var(--gold);border-color:var(--gold)}
+.strip.lift{z-index:5}.strip.lift .grip{cursor:grabbing}.strip.lift>button.slotb{border-color:var(--gold);background:#0d2438}
+.us .strip:not(.lift){transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.strip.goal>button.slotb{border-color:var(--gold);background:#0d2438}.strip.goal i{display:block!important;color:var(--gold);font-weight:600}
+.swapnote{position:fixed;z-index:40;top:14px;left:50%;translate:-50% 0;max-width:min(620px,calc(100vw - 24px));padding:12px 20px;background:var(--gold);color:var(--bg);font:700 20px/1.2 var(--head);text-align:center;pointer-events:none}
+.swapnote.foe{background:#a3172a;color:#fff}
+@media (prefers-reduced-motion:reduce){.us .strip:not(.lift){transition:none}}
 dialog{background:var(--panel);color:var(--fg);border:1px solid var(--gold);max-width:460px;padding:20px}dialog::backdrop{background:rgba(1,10,19,.75)}
 dialog h2{margin-top:0;font-size:24px;color:var(--hi)}dialog .act{border-radius:0}
 @media (min-width:901px) and (max-height:760px){.head p:nth-of-type(1){display:none}.room .grid{min-height:110px}.mine .best{min-height:88px}.mine .txt b{font-size:25px}.ideas img{width:30px;height:30px}.ideas h2{margin-bottom:3px}.tips .art{height:38px}.mid{gap:7px}.plans button{padding:3px 9px}.top .head p+p{margin-top:2px}}
@@ -125,7 +135,7 @@ dialog h2{margin-top:0;font-size:24px;color:var(--hi)}dialog .act{border-radius:
   .strip>button.slotb{padding:5px 22px 5px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
   .them .strip>button.slotb{padding:5px 8px 5px 22px;clip-path:polygon(0 0,100% 0,100% 100%,14px 100%)}
   .mine{grid-template-columns:1fr;gap:0}.ideas{padding:8px 10px}.ideas .row{gap:8px}.ideas button{min-height:40px}.forb{justify-content:flex-start;margin:0;padding:7px 10px}.forb>b{width:100%}
-  .strip small{font-size:12px;line-height:1.2}.strip i{display:none}.strip.locked i{display:block;line-height:1.1;font-size:11px}.strip .again{top:3px;left:auto;right:18px}
+  .strip small{font-size:12px;line-height:1.2}.strip i{display:none}.strip.locked i{display:block;line-height:1.1;font-size:11px}.strip .again{top:3px;left:auto;right:44px}.strip .grip{top:3px;right:3px;width:38px;height:38px}.us .strip>button.slotb{padding-right:44px}
   .mid{padding:0 8px 24px}.tips{grid-template-columns:repeat(3,minmax(0,1fr))}.tips button:nth-child(n+4){display:none}
   .tools input{width:100%;margin:0;order:-1;font-size:16px}.tools button{padding:9px 2px}.plans button{padding:9px 11px}
   .room .grid{flex:none;height:46vh}
@@ -155,7 +165,7 @@ const img=c=>{const i=el("img");i.src="https://ddragon.leagueoflegends.com/cdn/"
 const say=text=>{app.className="";app.replaceChildren(el("p","msg",text));last=""};
 
 async function rpc(fn,body){
-  const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(7000):undefined});
   if(!r.ok)throw new Error(r.status);
   return r.json();
 }
@@ -229,7 +239,7 @@ function room(){
   const l=d.live,by=k=>champs.find(c=>c.key===k),five=a=>[0,1,2,3,4].map(i=>a[i]||null);
   const votes=proposals("ban").slice(0,5),r={live:!!l,now:l&&l.now||null,votes};
   if(l){
-    const all=(l.bans||[]).map(by).filter(Boolean),read=a=>(a||[]).map(x=>({c:by(x.c),r:x.r??-1,state:x.l===false?"hover":"done"})).filter(x=>x.c);
+    const all=(l.bans||[]).map(by).filter(Boolean),read=a=>(a||[]).map(x=>({c:by(x.c),r:x.r??-1,state:"done",l:x.l})).filter(x=>x.c&&x.l!==false);
     r.usBans=five(l.bu?l.bu.map(by).filter(Boolean):all.slice(0,5));r.themBans=five(l.bt?l.bt.map(by).filter(Boolean):all.slice(5));
     r.us=place(read(l.us),i=>pool(i).map(x=>x.c));r.them=place(read(l.them),foePool);
   }else{
@@ -256,7 +266,7 @@ function advise(r){
 }
 /* Vorschlaege fuer eine Rolle, mit Grund */
 function rank(i,r,k,skip){
-  const mine=pool(i),us=r.us.filter((x,j)=>x&&j!==i).map(x=>x.c),foes=r.them.filter(Boolean).map(x=>x.c),lane=r.them[i]&&r.them[i].c,fun=["yordle","ninja","global"].includes(k.k),strong=fun?7:comp&&comp!=="dice"?3.5:2;
+  const banned=new Set([...r.usBans,...r.themBans].filter(Boolean)),mine=pool(i),us=r.us.filter((x,j)=>x&&j!==i).map(x=>x.c),foes=r.them.filter(Boolean).map(x=>x.c),lane=r.them[i]&&r.them[i].c,fun=["yordle","ninja","global"].includes(k.k),strong=fun?7:comp&&comp!=="dice"?3.5:2;
   const names=new Set([...mine.map(x=>x.c),...(lane?COUNTER[norm(lane.id)]||[]:[]).map(find).filter(c=>c&&fits(c,i)),...COMPS.slice(0,4).concat(k).flatMap(x=>x.c[i]).map(find).filter(Boolean)]);
   return[...names].filter(c=>!r.gone.has(c.id)&&!us.includes(c)&&!(skip&&skip.has(c.id))).map(c=>{
     let s=0;const why=[],own=mine.findIndex(x=>x.c===c);
@@ -265,6 +275,7 @@ function rank(i,r,k,skip){
     if(us.length>1&&i!==3&&has(c,"Tank")&&!us.some(x=>has(x,"Tank"))){s+=2;why.push("euch fehlt ein Tank")}
     if(us.length>2&&has(c,"Mage")&&!us.some(x=>has(x,"Mage"))){s+=2;why.push("euch fehlt Magieschaden")}
     if(lane&&beats(c,lane)){s+=3.2;why.unshift("stark gegen "+lane.name)}
+    const weg=(COUNTER[norm(c.id)]||[]).map(find).filter(x=>x&&banned.has(x));if(weg.length&&!foes.some(f=>beats(f,c))){s+=Math.min(2.4,1.2*weg.length);why.unshift(weg.map(x=>x.name).join(" und ")+(weg.length>1?" sind":" ist")+" gebannt")}
     if(lane&&beats(lane,c)){s-=2.5;why.push("schwer gegen "+lane.name)}
     if(i===4&&foes.filter(x=>kind0(x,"Assassin")).length>1&&k.k==="peel"&&inComp(k,i,c))s+=1.5;
     if(HUNTERS.has(c.id)&&foes.filter(x=>has(x,"Tank")).length>1){s+=2;why.push("gut gegen ihre Tanks")}
@@ -298,7 +309,62 @@ const stimmen=n=>n+(n===1?" Stimme":" Stimmen");
 /* wer dafuer gestimmt hat */
 const namen=v=>{const n=(d.data.players||[]).map(p=>p.n).filter(n=>v.includes(idOf(n))),rest=v.length-n.length;if(rest)n.push(n.length?"+"+rest:stimmen(rest));return n.join(", ")};
 const pick=(kind,slot)=>{sel={kind,slot};draw()};
-const mySlot=()=>{const m=lobby&&L&&mine();return m&&CODE[m.role]!=null?CODE[m.role]:-1};
+const mySlot=()=>{const m=lobby&&d&&(d.data.players||[]).find(p=>p.n===me);return m&&CODE[m.role]!=null?CODE[m.role]:-1};
+/* ---- Rollen tauschen: am Griff ziehen, oder Griff antippen und dann die andere Rolle ---- */
+let swapFrom=-1,drag=null,noteSeen=null,noteGame=null,noClick=0;
+const swapIcon=()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d","M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4");s.appendChild(p);return s};
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function swap(a,b){
+  swapFrom=-1;ownSwap=true;const x=owner(a),y=owner(b),own=mySlot();
+  if(a===b||!x&&!y){ownSwap=false;draw();return}
+  try{
+    if(await act("draft_swap",{a,b,an:x?x.n:"",bn:y?y.n:"",by:me})&&sel.kind==="pick"&&own>=0&&sel.slot===own){sel={kind:"pick",slot:mySlot()};draw()}
+  }catch(e){last="";draw();alert("Das Tauschen hat nicht geklappt. Internet prüfen und noch einmal versuchen.")}finally{ownSwap=false}
+}
+function grab(e,i,box,free){
+  if(e.button||drag)return;
+  const all=[...R.us.children],at=all.map(n=>n.getBoundingClientRect()),y0=e.clientY,src=e.currentTarget;
+  drag={to:i,on:false};try{src.setPointerCapture(e.pointerId)}catch(x){}
+  const move=ev=>{
+    const dy=ev.clientY-y0;
+    if(!drag.on){if(Math.abs(dy)<7)return;drag.on=true;swapFrom=-1;box.classList.add("lift")}
+    ev.preventDefault();box.style.transform="translateY("+dy+"px)";
+    const mid=at[i].top+at[i].height/2+dy;let to=0;at.forEach((r,j)=>{if(Math.abs(r.top+r.height/2-mid)<Math.abs(at[to].top+at[to].height/2-mid))to=j});
+    if(to!==drag.to){drag.to=to;all.forEach((n,j)=>{if(j!==i)n.style.transform=j===to?"translateY("+(at[i].top-at[to].top)+"px)":""})}
+  };
+  const end=async ok=>{
+    removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",stop);removeEventListener("keydown",esc);
+    const {to,on}=drag;
+    if(!on){drag=null;if(ok&&!free)tapSwap(i);else if(last==="")setTimeout(()=>{if(d&&!drag)draw()},60);return}
+    noClick=Date.now();box.classList.remove("lift");box.style.transform=ok&&to!==i?"translateY("+(at[to].top-at[i].top)+"px)":"";
+    if(!ok)all.forEach(n=>n.style.transform="");
+    /* die Karten bleiben auf dem neuen Platz liegen, bis der Tausch bestaetigt ist */
+    drag=null;last="";
+    if(ok&&to!==i){noteMine=true;await swap(i,to);noteMine=false}
+    all.forEach(n=>{n.style.transform=""});last="";if(d)draw();
+  };
+  const up=()=>end(true),stop=()=>end(false),esc=ev=>{if(ev.key==="Escape")end(false)};
+  addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",stop);addEventListener("keydown",esc);
+}
+let noteMine=false,ownSwap=false;
+function tapSwap(i){swapFrom=swapFrom===i?-1:i;draw();if(swapFrom>=0&&innerWidth<901)R.us.scrollIntoView({block:"nearest"})}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&swapFrom>=0){swapFrom=-1;draw()}});
+const swapText=n=>{
+  const who=n.us?(n.by===me&&me?"Du hast getauscht":(n.by||"Euer Team")+" hat getauscht"):"Die Gegner haben getauscht";
+  return who+": "+[[n.an,n.b],[n.bn,n.a]].filter(x=>x[0]).map(([p,r])=>p+" spielt jetzt "+ROLES[r]).join(", ");
+};
+/* Meldung fuer beide Teams, und die zwei Karten fahren sichtbar auf ihren neuen Platz */
+function noteCheck(){
+  const n=d.note,id=n?n.id:0;
+  if(noteGame!==d.game||noteSeen==null){noteGame=d.game;noteSeen=id;return}
+  if(id===noteSeen)return;noteSeen=id;if(!n)return;
+  news=swapText(n)+".";R.news.textContent=news;
+  document.querySelectorAll(".swapnote").forEach(x=>x.remove());
+  if(!ownSwap){const box=el("div","swapnote"+(n.us?"":" foe"),swapText(n));box.setAttribute("role","status");document.body.appendChild(box);setTimeout(()=>box.remove(),8000)}
+  if(noteMine||calm())return;
+  const col=[...R[n.us?"us":"them"].children],p=col[n.a],q=col[n.b],dy=q.offsetTop-p.offsetTop;
+  [[p,dy],[q,-dy]].forEach(([x,y])=>x.animate([{transform:"translateY("+y+"px)"},{transform:"none"}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"}));
+}
 let R=null;
 function build(){
   const n={top:el("header","top"),us:el("section","side us"),them:el("section","side them"),mid:el("section","mid"),tips:el("div","tips"),mine:el("section","mine"),forb:el("div","forb"),news:el("p","news"),tools:el("div","tools"),grid:el("div","grid"),plan:el("div","plan-bar"),input:el("input")};
@@ -321,11 +387,17 @@ function strip(side,i,x,tip,r){
   const us=side==="us",state=x?x.state:tip?"tip":"open",c=x?x.c:tip,p=us&&owner(i),key=side+i,now=(c?c.id:"")+state;
   const on=sel.slot===i&&sel.kind===(us?"pick":"foe"),turn=us&&r.now&&r.now.us&&r.now.k==="pick"&&[].concat(r.now.r||[]).includes(i);
   const box=el("div","strip "+state+(on?" sel":"")+(turn?" turn":"")+(state==="done"&&before[key]!==now?" fresh":""));before[key]=now;
-  const b=btn("slotb",()=>pick(us?"pick":"foe",i));b.dataset.k=key;b.disabled=!us&&r.live;
+  const goal=us&&swapFrom>=0&&swapFrom!==i;if(goal)box.classList.add("goal");
+  const b=btn("slotb",()=>{if(Date.now()-noClick<300)return;if(goal)swap(swapFrom,i);else pick(us?"pick":"foe",i)});b.dataset.k=key;b.disabled=!us&&r.live;
   const like=us?[]:foePool(i);
   b.append(art(c),el("small","",ROLES[i]+(p?", "+p.n:"")),el("b","",c?c.name:"Offen"),
-    el("i","",state==="done"?(r.live&&!us?"gelockt, Rolle geschätzt":"gelockt"):state==="hover"?"wird überlegt":state==="want"?"will das spielen":state==="plan"?stimmen(x.v.length)+": "+namen(x.v):state==="tip"?(comp==="dice"?"gewürfelt":"unser Tipp"):like.length?"spielt gern "+like.slice(0,2).map(c=>c.name).join(", "):""));
+    el("i","",goal?"hierhin tauschen":state==="done"?(r.live&&!us?"gelockt, Rolle geschätzt":"gelockt"):state==="want"?"will das spielen":state==="plan"?stimmen(x.v.length)+": "+namen(x.v):state==="tip"?(comp==="dice"?"gewürfelt":"unser Tipp"):like.length?"spielt gern "+like.slice(0,2).map(c=>c.name).join(", "):""));
   box.appendChild(b);
+  if(p){
+    const g=btn("grip",e=>{if(!e.detail)tapSwap(i)});g.appendChild(swapIcon());g.dataset.k="grip"+i;g.title="Rolle tauschen: ziehen oder antippen";
+    g.setAttribute("aria-label",p.n+", "+ROLES[i]+": Rolle tauschen");g.setAttribute("aria-pressed",swapFrom===i);
+    g.onpointerdown=e=>grab(e,i,box,false);b.onpointerdown=e=>{if(e.pointerType==="mouse")grab(e,i,box,true)};box.appendChild(g);
+  }
   if(state==="done")box.classList.add("locked");
   if(us&&!r.live&&on&&c){const a=btn("again lock",()=>send("lock",i,c));a.textContent=state==="done"?"Lösen":"Locken";a.setAttribute("aria-label",c.name+(state==="done"?" wieder lösen":" für "+ROLES[i]+" locken"));a.dataset.k="lock"+i;box.appendChild(a)}
   else if(us&&comp==="dice"&&state==="tip"){const a=btn("again",()=>setPlan("dice",roll(i,dice.slice())));a.textContent="Neu";a.setAttribute("aria-label",ROLES[i]+" neu würfeln");box.appendChild(a)}
@@ -386,6 +458,7 @@ function newsOf(r){
 }
 function headline(r){
   const who=owner(sel.slot),n=r.now;
+  if(swapFrom>=0&&owner(swapFrom))return["Rolle tauschen",owner(swapFrom).n+" spielt gerade "+ROLES[swapFrom]+". Tippe links auf die neue Rolle. Das andere Team bekommt Bescheid."];
   if(r.live&&r.us.every(x=>x&&x.state==="done")&&r.them.every(Boolean))return["Der Draft steht","Viel Erfolg!"];
   const help={ban:"Tippe auf Champions, die weg sollen. Die fünf mit den meisten Stimmen stehen oben links.",pick:"Tippe auf einen Champion, um für ihn zu stimmen. Noch mal tippen nimmt die Stimme zurück.",foe:"Tippe an, was die Gegner auf dieser Rolle gewählt haben.",fban:"Tippe an, was die Gegner gebannt haben."}[sel.kind];
   if(n&&n.k==="ban"&&sel.kind==="ban")return[n.us?"Ihr bannt gerade":"Die Gegner bannen",help];
@@ -395,8 +468,9 @@ function headline(r){
   return[{ban:"Wen bannen wir?",pick:who?(turn?who.n+" ist dran":"Was spielt "+who.n+"?"):ROLES[sel.slot],foe:"Gegner auf "+ROLES[sel.slot],fban:"Banns der Gegner"}[sel.kind],help];
 }
 function draw(){
+  if(drag){last="";return}
   const pl=d.plan||{};comp=pl.c||"";dice=[0,1,2,3,4].map(i=>pl.d&&pl.d[i]&&find(pl.d[i])||null);
-  const state=JSON.stringify([d,sel,mySlot()]);if(state===last&&R&&app.contains(R.mid))return;
+  const state=JSON.stringify([d,sel,mySlot(),swapFrom]);if(state===last&&R&&app.contains(R.mid))return;
   if(!R)build();
   const r=room();
   /* der Auswahl in League folgen, aber nur wenn dort etwas weitergeht */
@@ -406,11 +480,11 @@ function draw(){
     if(r.now){
       const open=[0,1,2,3,4].filter(i=>!r.us[i]||r.us[i].state!=="done"),turn=[].concat(r.now.r||[]).filter(i=>i>=0);
       if(r.now.k==="ban")sel={kind:"ban",slot:0};
-      else if(open.length){const m=lobby&&L&&mine(),my=m?CODE[m.role]:-1;sel={kind:"pick",slot:turn.includes(my)?my:turn[0]??(open.includes(my)?my:open[0])}}
+      else if(open.length){const my=mySlot();sel={kind:"pick",slot:turn.includes(my)?my:turn[0]??(open.includes(my)?my:open[0])}}
     }
   }
   if(r.live&&(sel.kind==="foe"||sel.kind==="fban"))sel={kind:"ban",slot:0};
-  last=JSON.stringify([d,sel,mySlot()]);newsOf(r);
+  newsOf(r);
   document.documentElement.style.setProperty("--side",d.side?"#ff5d5d":"#3fa9f5");
   const focus=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.k;
   const adv=advise(r),k=COMPS.find(x=>x.k===comp)||adv.best,tips=tipsFor(r,k),no=sel.kind==="ban"?forbidden():new Set();
@@ -454,6 +528,9 @@ function draw(){
   if(!app.contains(R.mid)){app.replaceChildren(R.top,R.us,R.mid,R.them);R.grid.scrollTop=0}
   app.className="room"+(d.side?" red":"");
   if(focus){const f=app.querySelector('[data-k="'+focus+'"]');if(f)f.focus({preventScroll:true})}
+  noteCheck();
+  /* erst jetzt gilt der Stand als gezeigt: bricht vorher etwas ab, versucht es die naechste Abfrage noch einmal */
+  last=JSON.stringify([d,sel,mySlot(),swapFrom]);
 }
 function connect(){
   const box=el("dialog"),go=btn("act",()=>{download();box.close()}),no=btn("act",()=>box.close());go.textContent="Skript herunterladen";no.textContent="Abbrechen";
@@ -491,8 +568,8 @@ function script(){
     "    $bans=@(); $bu=@(); $bt=@(); $bh=@(); $done=@{}; $turn=@(); $now=$null; $cells=@{}; foreach($m in $s.myTeam){ if($m.assignedPosition -and $roles.ContainsKey([string]$m.assignedPosition)){ $cells[[int]$m.cellId]=$roles[[string]$m.assignedPosition] } }",
     "    foreach($g in $s.actions){ foreach($a in $g){ if($a.completed -and $a.championId -gt 0){ if($a.type -eq 'ban'){ $bans+=[int]$a.championId; if($a.isAllyAction){ $bu+=[int]$a.championId } else { $bt+=[int]$a.championId } } elseif($a.type -eq 'pick'){ $done[[int]$a.actorCellId]=$true } } elseif($a.isInProgress -and ($a.type -eq 'ban' -or $a.type -eq 'pick')){ if(-not $now){ $now=@{k=[string]$a.type; us=$false} }; if($a.isAllyAction){ $now.us=$true; if($a.type -eq 'ban' -and $a.championId -gt 0){ $bh+=[int]$a.championId }; if($cells.ContainsKey([int]$a.actorCellId)){ $turn+=$cells[[int]$a.actorCellId] } } } } }; if($now){ $now.r=@($turn) }",
     "    $us=@(); foreach($m in $s.myTeam){ $c=$m.championId; if(-not $c){ $c=$m.championPickIntent }; if($c){ $r=-1; if($m.assignedPosition -and $roles.ContainsKey([string]$m.assignedPosition)){ $r=$roles[[string]$m.assignedPosition] }; $us+=@{c=[int]$c; r=$r; l=[bool]$done[[int]$m.cellId]} } }",
-    "    $them=@(); foreach($m in $s.theirTeam){ if($m.championId){ $them+=@{c=[int]$m.championId} } }",
-    "    $body=@{t=$draft; data=@{bans=@($bans); bu=@($bu); bt=@($bt); bh=@($bh); now=$now; us=@($us); them=@($them)}} | ConvertTo-Json -Depth 5 -Compress",
+    "    $them=@(); $open=@{}; foreach($g in $s.actions){ foreach($a in $g){ if($a.type -eq 'pick' -and -not $a.completed){ $open[[int]$a.actorCellId]=$true } } }; foreach($m in $s.theirTeam){ if($m.championId -and -not $open[[int]$m.cellId]){ $them+=@{c=[int]$m.championId} } }",
+    "    $body=@{t=$draft; data=@{bans=@($bans); bu=@($bu); bt=@($bt); bh=@($bh); now=$now; us=@($us); them=@($them); blind=[bool]$s.hasSimultaneousPicks}} | ConvertTo-Json -Depth 5 -Compress",
     "    if($body -ne $sent -or ((Get-Date)-$at).TotalSeconds -gt 30){",
     "      $ok=Invoke-RestMethod -Method Post -Uri $api -Headers @{apikey=$key} -ContentType 'application/json' -Body $body",
     "      if(-not $ok){ Note 'Der Draft-Link ist abgelaufen. Lade dir das Skript neu herunter.'; continue }",
@@ -510,9 +587,10 @@ async function load(){
   try{
     const at=stamp,next=await rpc("draft_get",{t:token});if(at!==stamp)return;
     if(!next){d=null;say("Dieser Link ist abgelaufen. Der neue steht nach dem nächsten Würfeln im Team-Chat.");return}
-    if(d&&d.game!==next.game){sel={kind:"ban",slot:0};query="";news="";drawn=""}
-    d=next;draw();
-  }catch(e){if(!d)say("Keine Verbindung. Ich versuche es gleich wieder.")}
+    if(d&&d.game!==next.game){sel={kind:"ban",slot:0};query="";news="";drawn="";swapFrom=-1}
+    d=next;
+  }catch(e){if(!d)say("Keine Verbindung. Ich versuche es gleich wieder.");return}
+  try{draw()}catch(e){last="";console.error(e)}
 }
 /* ---- Ein Link fuer alle: Name antippen, live mitschauen, beim Start in den eigenen Draft ---- */
 const mine=()=>{for(let s=0;s<(L.teams||[]).length;s++){const r=L.teams[s].rows.find(r=>r.n===me);if(r)return{side:s,role:r.role}}return null};
@@ -585,6 +663,7 @@ async function lobbyStep(){
   });
 }
 
+let wake=()=>{};
 (async()=>{
   if(!token&&!lobby)return say("Der Link ist unvollständig. Nimm den aus eurem Team-Chat.");
   try{
@@ -596,8 +675,10 @@ async function lobbyStep(){
   if(lobby){
     let busy=false;
     const step=async()=>{if(busy)return;busy=true;try{await lobbyStep()}finally{busy=false}};
-    await step();setInterval(step,1500);
-  }else{await load();if(d){app.style.visibility="hidden";await ready();app.style.visibility="";tell();zoom()}else tell();setInterval(()=>{if(!document.hidden)load()},1500)}
+    await step();setInterval(step,1500);wake=step;
+  }else{await load();if(d){app.style.visibility="hidden";await ready();app.style.visibility="";tell();zoom()}else tell();setInterval(load,1500);wake=load}
+  /* wer aus League zurueck auf die Seite kommt, sieht sofort den neuen Stand */
+  addEventListener("focus",()=>wake());document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});
 })();
 addEventListener("hashchange",()=>location.reload());
 })();

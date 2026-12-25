@@ -10327,8 +10327,10 @@ if(window.ONLINE){
     /* Champions bleiben unter Staerke 5 verdeckt */
     const own=(p,role)=>!p.riot||p.skill<5?[]:champPool(p,role,10);
     const foes=result[1-i].rows.map(r=>r.p);
+    /* Champions je Person fuer jede Rolle, falls im Draft getauscht wird */
+    const alt={};result[i].rows.forEach(r=>{alt[r.p.name]=Object.fromEntries(["TOP","JGL","MID","ADC","SUP"].map(k=>[k,own(r.p,k)]))});
     return{
-      name:result[i].name,
+      name:result[i].name,alt,
       players:result[i].rows.map(r=>({n:r.p.name,role:r.role,champs:own(r.p,r.role)})),
       enemy:result[1-i].rows.map(r=>({role:r.role,champs:own(r.p,r.role).slice(0,3).map(c=>c.n)})),
       forbidden:foes.filter(p=>p.ban).map(p=>({n:p.name,champs:String(p.ban).split(",").map(x=>x.trim()).filter(Boolean)})),
@@ -10956,6 +10958,26 @@ if(window.ONLINE&&ONLINE.admin){
   feld.prepend(...liste,freunde);
   feld.addEventListener("click",e=>{if(e.target.closest("button")&&liste.includes(e.target.closest("button"))&&feld.matches(":popover-open"))feld.hidePopover()});
   kn.title=liste.length?"Einstellungen, Links und Spielerdaten":"Einstellungen";kn.setAttribute("aria-label",kn.title);
+}
+/* ===== v23: im Draft getauschte Rollen auf der Admin-Seite uebernehmen ===== */
+if(window.ONLINE&&ONLINE.admin){
+  let busy23=false;
+  const pull=async()=>{
+    if(busy23||!(st.lock&&st.lock.rows&&st.draft&&st.draft.t&&result&&result.length===2))return;
+    busy23=true;
+    try{
+      const l=await ONLINE.rpc("lobby_current",{}),x=l&&l.data;
+      if(!x||x.phase!=="draft"||x.seq!==String(st.draft&&st.draft.at)||!st.lock||!result||result.length!==2)return;
+      const said=[];
+      result.forEach((t,i)=>{
+        t.rows.forEach(r=>{const o=((x.teams[i]||{}).rows||[]).find(o=>o.n===r.p.name);if(o&&o.role!==r.role&&ROLES.some(k=>k[0]===o.role)){r.role=o.role;r.quip=quipFor(r.p,r.role);said.push(r.p.name+" spielt jetzt "+r.role)}});
+        const at=r=>ROLES.findIndex(k=>k[0]===r.role);t.rows.sort((a,b)=>at(a)-at(b));
+      });
+      if(!said.length)return;
+      st.lock.rows=result.map(t=>t.rows.map(r=>[keyOf(r.p),r.role]));syncDraw();save();renderLobby();say("Draft",said.join(", "));
+    }catch(e){}finally{busy23=false}
+  };
+  setInterval(pull,3000);
 }
 
 /* ===== Zurueck-Knopf des Browsers: schliesst erst offene Fenster, geht dann zum vorigen Reiter ===== */
