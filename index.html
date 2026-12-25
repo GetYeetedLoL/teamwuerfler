@@ -7630,6 +7630,18 @@ dialog.gl[open]{grid-template-columns:minmax(0,1fr)}html:has(dialog.gl[open]){ov
 .gastdlg .gmsg{margin:0;min-height:1.3em;color:#ff9aa2;font-size:15px}.gastdlg .gend{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}.gastdlg .gend .weg{margin-right:auto}
 .gastbar b{color:#fff}
 @media(max-width:560px){.gastdlg .rankgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.gastdlg .rankgrid button{padding:0 2px;font-size:13px;min-height:42px}.gastdlg .roles{gap:5px}.gastdlg .roles button{min-width:0;flex:1}.gastdlg .wert{grid-template-columns:90px minmax(0,1fr)}.gastdlg .zwei{grid-template-columns:1fr}.gastdlg .gend>*{flex:1 1 40%}}
+/* ===== v32: Gesichter richtig im Kreis ===== */
+/* Hochkant-Fotos haben die Zeile aufgezogen und liefen unten aus dem Rahmen */
+.face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.face>.fz{position:absolute;inset:0;overflow:hidden;border-radius:50%}
+.gl .face .fz img,.ns-face .fz img{position:absolute;max-width:none;border-radius:0;object-fit:fill}
+.gl-nase{left:var(--nx,50%);top:var(--ny,50%);width:var(--ng,32%)}
+.nasedlg h2{margin:0 0 6px}.ns-mitte{display:flex;gap:26px;align-items:center;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.ns-feld{position:relative;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;line-height:0}.ns-feld img{display:block;max-width:min(520px,78vw);max-height:50vh;width:auto;height:auto}
+.ns-ring{position:absolute;translate:-50% -50%;border:3px solid #ff4a57;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none}.ns-ring::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#ff4a57}
+.ns-vor{display:grid;justify-items:center;gap:10px;width:150px}.ns-vor small{font-size:15px;color:#c3cbdd}.ns-vor .ns-face{position:relative;width:128px;height:128px;margin:0;overflow:visible;clip-path:none;border-radius:50%;border:3px solid #ff4a57;box-shadow:none}
+.ns-face .gl-nase{scale:1}.ns-wer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.ns-wer .da::after{content:" ✓";color:#7be0a0}.ns-wer [aria-pressed=true]{outline:2px solid var(--gold)}
+.v2dlg.nasedlg .ns-face .fz{border-radius:50%!important}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -7776,7 +7788,7 @@ renderPicker=function(){
   if(!grid){
     grid=el("div","roster");grid.id="roster";box.appendChild(grid);
     const head=box.querySelector(".pickhead");
-    head.append(btn("link v2add","＋ Gast",()=>guestDialog()),btn("link v2add","📥 Spieler aus LoL-Lobby übernehmen",importLobby));
+    head.append(btn("link v2add","＋ Gast",()=>guestDialog()),btn("link v2add","📥 Spieler aus LoL-Lobby übernehmen",importLobby));head.append(btn("link v2add","Gesichter markieren",()=>SITZ.fenster()));
     $("pick").placeholder="Suchen oder neuen Namen tippen";$("pick").addEventListener("input",()=>renderPicker());
   }
   const all=nights(),played=tally(MATCHES),q=plain($("pick").value),rota=rotation();
@@ -13076,6 +13088,36 @@ if(window.ONLINE&&ONLINE.admin){
     d.append(el("h2","","Memes"),note,file,acts,list,el("p","zwhen","Memes liegen verschlüsselt in eurer Datenbank, nur Leute mit Zugang sehen sie."));d.onclose=()=>d.remove();document.body.appendChild(d);show();d.showModal()};
   const me=document.querySelector(".top .me");me.insertBefore(btn("small","Memes",dialog),me.firstChild);
 }
+/* ===== v32: Gesichter richtig im Kreis. p.nase = wo auf dem Foto die Nase sitzt (x, y als Anteil), r = Nase bis Kinn (Anteil der kurzen Seite), v = zu welchem Foto das gehoert ===== */
+const SITZ=(()=>{
+  const fuer=p=>typeof p.photo==="string"?p.photo.length+"."+p.photo.slice(-12):String(p.photo||"");
+  const marke=p=>{const n=p&&p.nase;return n&&n.v===fuer(p)&&[n.x,n.y].every(z=>z>=0&&z<=1)?n:null};
+  /* Lage des Fotos in einem Quadrat der Groesse 1 und die Nase darauf. Ohne Markierung wird geraten: Mitte, eher oben */
+  const rechne=(p,iw,ih,n=marke(p))=>{
+    const k=1/Math.min(iw,ih),z=n&&n.r?Math.min(4,Math.max(1,.3/n.r)):1,w=iw*k*z,h=ih*k*z,x=n?n.x:.5,y=n?n.y:.25+.2/(ih*k),lage=(m,g,s)=>Math.min(0,Math.max(1-g,m-s*g)),l=lage(.5,w,x),t=n?lage(.52,h,y):(1-h)*.25;
+    return{l,t,w,h,nx:l+x*w,ny:n?t+y*h:.47,ng:n&&n.r?Math.min(.5,Math.max(.12,n.r*z*.75)):.26}};
+  const setz=(d,p,n)=>{const i=d.querySelector("img");if(!i)return d;const s=el("span","fz");i.replaceWith(s);s.append(i);
+    const f=()=>{if(!i.naturalWidth)return;const r=rechne(p,i.naturalWidth,i.naturalHeight,n),c=x=>(x*100).toFixed(2)+"%";Object.assign(i.style,{left:c(r.l),top:c(r.t),width:c(r.w),height:c(r.h)});d.style.setProperty("--nx",c(r.nx));d.style.setProperty("--ny",c(r.ny));d.style.setProperty("--ng",c(r.ng))};
+    i.addEventListener("load",f);f();return d};
+  /* ueberall sonst: gleicher Ausschnitt, aber ohne Zoom */
+  const alt=face;face=function(p,cls){const d=alt(p,cls),i=d.querySelector("img"),n=marke(p);if(i&&n)i.addEventListener("load",()=>{const q=i.naturalWidth/i.naturalHeight,a=(x,g)=>g>1.001?Math.min(1,Math.max(0,(x*g-.5)/(g-1)))*100+"%":"50%";i.style.objectPosition=a(n.x,q)+" "+a(n.y,1/q)});return d};
+
+  function fenster(){
+    const L=st.players.filter(p=>photoSrc(p)).sort((a,b)=>!!marke(a)-!!marke(b)||a.name.localeCompare(b.name,"de"));if(!L.length){say("Karte","Noch hat niemand ein Bild.");return}
+    const d=el("dialog","v2dlg nasedlg"),h=el("h2"),wie=el("p","","Klick auf die Nase. Zieh dabei bis zum Kinn, dann passt auch die Größe."),mitte=el("div","ns-mitte"),feld=el("div","ns-feld"),bild=el("img"),ring=el("i","ns-ring"),vor=el("div","ns-vor"),wer=el("div","ns-wer"),acts=el("div","zacts");let p=L[0],zug=null;
+    bild.alt="";bild.draggable=false;feld.append(bild,ring);mitte.append(feld,vor);
+    const zeig=n=>{n=n||marke(p);const b=bild.clientWidth,q=bild.clientHeight;ring.hidden=!n;if(n){const g=(n.r||.13)*Math.min(b,q);Object.assign(ring.style,{left:n.x*100+"%",top:n.y*100+"%",width:2*g+"px",height:2*g+"px"})}
+      const f=setz(alt(p,"ns-face"),p,n);f.append(el("i","gl-nase"));vor.replaceChildren(f,el("small","",n?"So sieht es aus":"Noch nicht markiert"))};
+    const chips=()=>wer.replaceChildren(...L.map(x=>{const b=btn("small"+(marke(x)?" da":""),x.name,()=>nimm(x));b.setAttribute("aria-pressed",x===p);return b}));
+    const nimm=x=>{p=x;h.textContent="Wo ist das Gesicht von "+x.name+"?";ring.hidden=true;bild.onload=()=>zeig();bild.src=photoSrc(x);chips()};
+    const ort=e=>{const r=bild.getBoundingClientRect(),z=(v)=>Math.min(1,Math.max(0,v));return{x:z((e.clientX-r.left)/r.width),y:z((e.clientY-r.top)/r.height),b:r.width,h:r.height}};
+    feld.onpointerdown=e=>{e.preventDefault();feld.setPointerCapture(e.pointerId);const o=ort(e);zug={x:+o.x.toFixed(4),y:+o.y.toFixed(4),v:fuer(p)};zeig(zug)};
+    feld.onpointermove=e=>{if(!zug)return;const o=ort(e),r=Math.hypot((o.x-zug.x)*o.b,(o.y-zug.y)*o.h)/Math.min(o.b,o.h);if(r>.03)zug.r=+Math.min(.6,r).toFixed(4);else delete zug.r;zeig(zug)};
+    feld.onpointerup=()=>{if(!zug)return;p.nase=zug;zug=null;save();zeig();chips()};feld.onpointercancel=()=>{zug=null;zeig()};
+    acts.append(btn("small primary","Nächste Person",()=>nimm(L[(L.indexOf(p)+1)%L.length])),btn("small","Fertig",()=>d.close()));
+    d.append(h,wie,mitte,acts,wer);d.onclose=()=>{d.remove();renderView()};document.body.append(d);d.showModal();nimm(p)}
+  return{rechne,setz,fenster};
+})();
 
 /* ===== v26: Siegerehrung neu. Teil 1: aus einem Abend einen Vorrat an Fakten machen =====
    Zuerst kommen 12 bis 13 Folien, mit "Wir wollen mehr" jedes Mal 10 dazu. Alles sind reine Daten, damit Zuschauer dieselbe Show sehen. */
@@ -13318,7 +13360,7 @@ const GALA={};
   bZu.setAttribute("aria-label","Schließen");kopf.append(lage,weg,bZu);fuss.append(bZ,bC,bM,bB,bW);dlg.append(bg,buehne,wisch,kopf,fach,fuss);document.body.appendChild(dlg);
 
   const passe=(n,min=15)=>{n.style.removeProperty("font-size");let px=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>n.clientWidth+1&&px>min){px-=1;n.style.fontSize=px+"px"}};
-  const gesicht=(n,cls)=>{const p=playerBy(n);return p?face(p,cls):el("div","face "+cls,(n[0]||"?").toUpperCase())};
+  const gesicht=(n,cls)=>{const p=playerBy(n);return p?SITZ.setz(face(p,cls),p):el("div","face "+cls,(n[0]||"?").toUpperCase())};
   /* Zahl hochzaehlen */
   const zaehl=(n,v,f,ms=750)=>{const id=lauf;if(ruhig()){n.textContent=Z(v,f);return}const t0=performance.now();const tick=t=>{if(id!==lauf)return;const k=Math.min(1,(t-t0)/ms);n.textContent=Z(v*(1-Math.pow(1-k,4)),f);if(k<1)requestAnimationFrame(tick);else n.animate([{scale:"1.14"},{scale:"1"}],{duration:220,easing:"ease-out"})};requestAnimationFrame(tick);setTimeout(()=>{if(id===lauf)n.textContent=Z(v,f)},ms+120)};
   const titel=t=>{const h=el("h2","gl-titel"+(t.length>46?" lang":""));t.split(" ").forEach((w,i)=>{const s=el("span"),b=el("b","",w);b.style.setProperty("--i",i);s.append(b);h.append(s," ")});h.setAttribute("aria-label",t);return h};
@@ -13499,7 +13541,7 @@ const GALA={};
     um(t,x,y,px,c,max,o={}){g.save();g.font=(o.w||600)+" "+(o.kf?"condensed ":"")+px+"px "+(o.kf?KF:TF);g.fillStyle=c;g.textAlign=o.al||"left";const z=[];let l="";String(t).split(" ").forEach(w=>{const n=l?l+" "+w:w;if(g.measureText(n).width>max&&l){z.push(l);l=w}else l=n});if(l)z.push(l);z.forEach((l,i)=>g.fillText(l,x,y+i*px*(o.lh||1.12)));g.restore();return y+z.length*px*(o.lh||1.12)},
     schraeg(x,y,w,h,d){g.beginPath();g.moveTo(x+d,y);g.lineTo(x+w+d,y);g.lineTo(x+w-d,y+h);g.lineTo(x-d,y+h);g.closePath()},
     fuell(i,x,y,w,h,oy=.25){if(!i)return;const k=Math.max(w/i.width,h/i.height);g.drawImage(i,x+(w-i.width*k)/2,y+(h-i.height*k)*oy,i.width*k,i.height*k)},
-    kopf(i,n,x,y,r,c){g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();if(i)this.fuell(i,x-r,y-r,2*r,2*r,.3);else{g.fillStyle="#1b2b55";g.fillRect(x-r,y-r,2*r,2*r);this.text((n[0]||"?").toUpperCase(),x,y+r*.36,r,"#fff",{al:"center",kf:1})}g.restore();g.beginPath();g.arc(x,y,r,0,7);g.lineWidth=4;g.strokeStyle=c;g.stroke()}
+    kopf(i,n,x,y,r,c){g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();if(i){const q=SITZ.rechne(playerBy(n),i.width,i.height);g.drawImage(i,x-r+q.l*2*r,y-r+q.t*2*r,q.w*2*r,q.h*2*r)}else{g.fillStyle="#1b2b55";g.fillRect(x-r,y-r,2*r,2*r);this.text((n[0]||"?").toUpperCase(),x,y+r*.36,r,"#fff",{al:"center",kf:1})}g.restore();g.beginPath();g.arc(x,y,r,0,7);g.lineWidth=4;g.strokeStyle=c;g.stroke()}
   });
   const leute=s=>[s.a,s.b,...(s.platz||[])].filter(Boolean),bilder=async L=>{const m=new Map();await Promise.all(L.flatMap(leute).flatMap(p=>[hol(url(p.ch)).then(i=>m.set("c"+p.ch,i)),sicher(()=>loadPic(p.n))?.then(i=>m.set("p"+p.n,i))].filter(Boolean)));await Promise.all(L.filter(s=>s.t==="foto").map(s=>MEMES.hol(s.meme).then(hol).then(i=>m.set("m"+s.meme.id,i)).catch(()=>{})));return m};
   const eas=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),4);
@@ -13519,7 +13561,7 @@ const GALA={};
         if(p.r&&!s.duo)P.text("Karte "+p.r,x+(l?85:555),200,30,verlor?"#8a93ad":"#fff",{kf:1,al:l?"left":"right"});if(p.v!==undefined&&e2>0){g.save();g.globalAlpha=Math.min(1,e2*2);P.text(Z(p.v*e2,s.f),x+312,370,l?100:128,l&&!s.duo?"#b4bdd6":"#fff",{al:"center",kf:1});P.text(s.u,x+312,408,23,"#dfe6fb",{al:"center",w:600,max:500});g.restore()}});
       P.text(s.titel,W/2,112,54,"#fff",{al:"center",kf:1,w:700,max:1210});P.text(s.text,W/2,658,27,"#dfe6fb",{al:"center",w:500,max:1200})}
     else{const re=0;feld(s.a,50-(1-e1)*600,60,440,600,26,c,s.gag==="grau"&&t>.9);const x0=50-(1-e1)*600;P.kopf(I.get("p"+s.a.n),s.a.n,x0+75,592,44,c);P.text(s.a.n,x0+134,600,40,"#fff",{kf:1,max:290});if(s.a.rolle)P.text(s.a.rolle,x0+134,630,22,"#c9d4f2",{w:500,max:290});
-      if(s.gag==="nase"&&e2>0){g.beginPath();g.arc(x0+75,598-(1-e2)*400,15,0,7);g.fillStyle="#ff2d3f";g.fill()}
+      if(s.gag==="nase"&&e2>0){g.beginPath();const ph=I.get("p"+s.a.n),q=ph?SITZ.rechne(playerBy(s.a.n),ph.width,ph.height):{nx:.5,ny:.5,ng:.32};g.arc(x0+31+q.nx*88,548+q.ny*88-(1-e2)*400,q.ng*44,0,7);g.fillStyle="#ff2d3f";g.fill()}
       let y=P.um(s.titel,560,120,s.titel.length>44?52:64,"#fff",670,{kf:1,w:700,lh:1.04});if(e2>0){g.save();g.globalAlpha=Math.min(1,e2*2);y+=75;P.text(s.a.gross||Z(s.a.v*e2,s.f),560,y,118,c,{kf:1,max:660});P.text(s.u,560,y+36,26,"#c9d4f2",{w:600});y+=82;
         if(s.balken){const mx=s.max||Math.max(...s.balken.map(b=>b.v),1e-9);s.balken.forEach(b=>{P.text(b.n,560,y+18,22,b.on?"#fff":"#aebbe0",{w:600,max:220});g.fillStyle="rgba(255,255,255,.1)";g.fillRect(790,y,330,22);g.fillStyle=b.rot?"#ff4a57":b.on?c:"#6877a8";g.fillRect(790,y,330*Math.min(1,b.v/mx)*e2,22);P.text(Z(b.v*e2,s.f),1230,y+20,26,"#fff",{kf:1,al:"right"});y+=38})}
         P.um(s.text,560,Math.max(y+30,s.balken?0:y+10),26,"#dfe6fb",670,{w:500,lh:1.3});g.restore()}}
