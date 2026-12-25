@@ -7134,6 +7134,7 @@ button.sz-person:hover,.sz-person.vorn{border-color:var(--g2);background:#16233f
   .sz-pkte{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sz-pkte>div{flex:none}
   .sz-smite{gap:9px}.sz-drache{height:110px}.sz-hp{height:50px}.sz .sz-smiteknopf{width:100%;min-height:104px}
 }
+.sz-probe{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}.sz-probe p{margin:0}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -11876,12 +11877,13 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
   const sitz=(r,id)=>(r.sitz||{})[id]||{t:-1,b:false},rest=(s,t)=>s.key.filter((k,i)=>k===t&&!s.auf[i]).length;
   const solo=r=>!r.spieler.some(p=>sitz(r,p.id).t===1);
   const wechsel=(r,s)=>{
-    s.hin=null;s.mark={};
+    s.hin=null;s.mark={};if(r.solo)r.spieler.forEach(p=>r.sitz[p.id].b=true);
     if(solo(r)){/* nur ein Team: nach jeder Runde deckt der Computer ein rotes Wort auf */const l=s.key.map((k,i)=>k===1&&!s.auf[i]?i:-1).filter(i=>i>=0);if(l.length){const i=l[Math.floor(Math.random()*l.length)];s.auf[i]=true;s.log.unshift({t:1,x:"Der Gegner deckt auf: "+s.w[i]});if(!rest(s,1)){s.aus=1;s.grund="Der Gegner war schneller."}}}
     else s.dran=1-s.dran;
   };
-  SZ.spiele.code={titel:"Codeword",kurz:"Zwei Teams, ein Tippgeber je Team, 25 Wörter. Ein Hinweis, eine Zahl.",art:"Leblanc",min:2,max:20,zeit:"15 Min",opt:{welt:"league",eigen:true},
-    rein(r,id){r.sitz=r.sitz||{};
+  SZ.spiele.code={titel:"Codeword",kurz:"Zwei Teams, ein Tippgeber je Team, 25 Wörter. Ein Hinweis, eine Zahl.",art:"Leblanc",solo:true,min:2,max:20,zeit:"15 Min",opt:{welt:"league",eigen:true},
+    /* Probierrunde: eine Person ist erst Tippgeber, dann Rater von Blau, Rot spielt der Computer */
+    rein(r,id){r.sitz=r.sitz||{};if(r.solo){r.sitz[id]={t:0,b:true};return}
       /* mitten im Spiel: als Rater dazu, nie als Tippgeber. Spielt nur Blau gegen den Computer, dann zu Blau */
       if(r.phase==="spiel"){const z=t=>r.spieler.filter(p=>p.id!==id&&sitz(r,p.id).t===t).length;r.sitz[id]={t:!z(1)?0:z(1)<z(0)?1:0,b:false};return}
       const n=t=>r.spieler.filter(p=>sitz(r,p.id).t===t),t=n(0).length<2?0:n(1).length<=n(0).length?1:0;r.sitz[id]={t,b:!n(t).some(p=>sitz(r,p.id).b)}},
@@ -11894,7 +11896,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
       if(!l.some(p=>sitz(r,p.id).b)){r.sitz[l[0].id].b=true;s.log.unshift({t:war,x:l[0].name+" gibt jetzt die Tipps"})}
     },
 
-    bereit(r){for(const t of[0,1]){const l=r.spieler.filter(p=>sitz(r,p.id).t===t);if(t&&!l.length)continue;if(l.filter(p=>sitz(r,p.id).b).length!==1)return(t?"Rot":"Blau")+" braucht genau einen Tippgeber.";if(l.length<2)return(t?"Rot":"Blau")+" braucht noch jemanden zum Raten."}return""},
+    bereit(r){if(r.solo)return"";for(const t of[0,1]){const l=r.spieler.filter(p=>sitz(r,p.id).t===t);if(t&&!l.length)continue;if(l.filter(p=>sitz(r,p.id).b).length!==1)return(t?"Rot":"Blau")+" braucht genau einen Tippgeber.";if(l.length<2)return(t?"Rot":"Blau")+" braucht noch jemanden zum Raten."}return""},
     start(r){
       const z=SZ.saat(SZ.id()),alle=SZ.woerter[r.opt.welt],ei=r.opt.eigen?ziehe("eigen",eigene(),Math.min(4,eigene().length),z):[],hat=new Set(ei.map(glatt));
       const w=SZ.misch([...ei,...ziehe(r.opt.welt,alle,30,z).filter(x=>!hat.has(glatt(x))).slice(0,25-ei.length)],z),erst=solo(r)?0:z()<.5?0:1;
@@ -11902,6 +11904,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     },
     zug(r,id,a){
       const s=r.st,m=sitz(r,id);
+      if(r.solo&&a.k==="welt"&&WELT[a.welt]){r.opt.welt=a.welt;r.sitz[id].b=true;r.st=this.start(r);return true}
       if(r.phase==="lobby"){
         if(a.k==="sitz"&&(a.t===0||a.t===1)){if(a.b)r.spieler.forEach(p=>{const q=r.sitz[p.id];if(q&&q.t===a.t)q.b=false});r.sitz[id]={t:a.t,b:!!a.b};return true}
         if(a.k==="misch"){const l=SZ.misch(r.spieler.map(p=>p.id),Math.random),h=l.length<4?l.length:Math.ceil(l.length/2);r.sitz={};l.forEach((x,i)=>r.sitz[x]={t:i<h?0:1,b:i===0||i===h});return true}
@@ -11910,7 +11913,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
         return false;
       }
       if(!s||s.aus!==null||m.t!==s.dran)return false;
-      if(a.k==="hinweis"&&m.b&&!s.hin){const w=String(a.w).trim().slice(0,24),n=Math.max(0,Math.min(9,a.n|0));if(!w)return false;s.hin={w,n,rest:n?n+1:25};s.log.unshift({t:s.dran,x:w+" "+(n||"∞"),h:true});return true}
+      if(a.k==="hinweis"&&m.b&&!s.hin){const w=String(a.w).trim().slice(0,24),n=Math.max(0,Math.min(9,a.n|0));if(!w)return false;s.hin={w,n,rest:n?n+1:25};s.log.unshift({t:s.dran,x:w+" "+(n||"∞"),h:true});if(r.solo)r.sitz[id].b=false;return true}
       if(!s.hin||m.b)return false;
       if(a.k==="mark"&&!s.auf[a.i]&&a.i>=0&&a.i<25){const l=s.mark[a.i]=s.mark[a.i]||[],n=l.indexOf(id);if(n<0){Object.values(s.mark).forEach(x=>{const j=x.indexOf(id);if(j>=0)x.splice(j,1)});l.push(id)}else l.splice(n,1);return true}
       if(a.k==="passe"){wechsel(r,s);return true}
@@ -11938,7 +11941,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     zeig(box,r){
       const s=r.st,m=sitz(r,SZ.dev),boss=m.b,dran=m.t===s.dran&&s.aus===null,darf=dran&&!boss&&!!s.hin,alt=box.querySelector(".sz-tipp input"),altW=alt&&alt.value,altN=box.querySelector(".sz-tipp select")?.value,altF=alt&&document.activeElement===alt;
       /* gesehene Woerter merken, damit sie nicht gleich wiederkommen */
-      if(box.gemerkt!==s.w.join()){box.gemerkt=s.w.join();const e=new Set(SZ.woerter[r.opt.welt]);SZ.merke("wort-"+r.opt.welt,[...new Set([...weg(r.opt.welt),...s.w.filter(w=>e.has(w))])]);SZ.merke("wort-eigen",[...new Set([...weg("eigen"),...s.w.filter(w=>!e.has(w))])])}
+      if(!r.solo&&box.gemerkt!==s.w.join()){box.gemerkt=s.w.join();const e=new Set(SZ.woerter[r.opt.welt]);SZ.merke("wort-"+r.opt.welt,[...new Set([...weg(r.opt.welt),...s.w.filter(w=>e.has(w))])]);SZ.merke("wort-eigen",[...new Set([...weg("eigen"),...s.w.filter(w=>!e.has(w))])])}
       const d=el("div","sz-code w-"+r.opt.welt+" t"+s.dran),kopf=el("div","sz-ckopf"),mitte=el("div","sz-cmitte"),brett=el("div","sz-brett");
       const team=t=>{const x=el("div","sz-cteam f"+t+(s.dran===t&&s.aus===null?" an":"")),l=r.spieler.filter(p=>sitz(r,p.id).t===t);x.append(el("b","",String(rest(s,t))),el("strong","",t?"Rot":"Blau"),el("span","",t&&solo(r)?"Computer":l.map(p=>p.name+(sitz(r,p.id).b?" (Tipp)":"")).join(", ")));return x};
       if(s.aus!==null){mitte.append(el("h3","",(s.aus?"Rot":"Blau")+" gewinnt"),el("p","",s.grund||""))}
@@ -11967,11 +11970,14 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
       const log=el("div","sz-log");s.log.slice(0,8).forEach(z=>log.append(el("span","f"+z.t+(z.h?" h":""),z.x)));
       kopf.append(team(0),mitte,team(1));const leiste=el("div","sz-leiste");if(meins>=0)leiste.append(btn("small primary","„"+s.w[meins]+"“ aufdecken",()=>SZ.zug({k:"auf",i:meins})));
       if(m.t<0)mitte.append(el("p","","Du schaust zu."));
-      if(s.aus!==null){const n=el("div","sz-knoepfe");n.append(btn("small primary","Neues Brett",()=>SZ.zug({k:"start"})),btn("small","Teams und Welt ändern",()=>SZ.zug({k:"lobby"})));mitte.append(n)}
+      if(s.aus!==null){const n=el("div","sz-knoepfe");n.append(btn("small primary","Neues Brett",()=>SZ.zug(r.solo?{k:"welt",welt:r.opt.welt}:{k:"start"})));if(!r.solo)n.append(btn("small","Teams und Welt ändern",()=>SZ.zug({k:"lobby"})));mitte.append(n)}
+      if(r.solo){
+        let p=box.querySelector(":scope>.sz-probe");if(!p){p=el("div","sz-probe");p.append(el("p",""),el("div","sz-knoepfe"));Object.keys(WELT).forEach(k=>{const b=btn("small",WELT[k][0],()=>SZ.zug({k:"welt",welt:k}));b.dataset.w=k;p.lastChild.append(b)})}
+        p.firstChild.textContent="Probierrunde: Du gibst den Hinweis und rätst danach selbst. Rot spielt der Computer.";p.querySelectorAll("button").forEach(b=>{const an=b.dataset.w===r.opt.welt;b.classList.toggle("primary",an);b.setAttribute("aria-pressed",an)});box.probe=p;
+      }
       const da=box.querySelector(":scope>.sz-code");
       if(da&&netz!==brett){da.className=d.className;da.querySelector(".sz-ckopf").replaceWith(kopf);da.querySelector(".sz-log").replaceWith(log);da.querySelector(".sz-leiste").replaceWith(leiste);if(altF)kopf.querySelector(".sz-tipp input")?.focus({preventScroll:true})}
-      else{d.append(kopf,brett,leiste,log);box.replaceChildren(d)}
-
+      else{d.append(kopf,brett,leiste,log);box.replaceChildren(...(r.solo?[box.probe]:[]),d)}
     }
   };
   /* Pixel-Texturen fuer die Minecraft-Welt, selbst gemalt */
@@ -12002,7 +12008,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
       const s=SOLO[k],d=SZ.spiele[k],c=el("article","sz-spiel g-"+k),t=el("div"),w=el("div","sz-knoepfe"),re=rekord(k);
       c.style.setProperty("--art",'url("'+splashOf(s?s[2]:d.art)+'")');t.append(el("h3","",s?s[0]:d.titel),el("p","",s?s[1]:d.kurz));if(re)t.append(el("small","",re));
       if(s)w.append(btn("small primary","Spielen",()=>{allein=k;male(true)}));
-      else{if(d.solo)w.append(btn("small"+(SZ.online?"":" primary"),"Allein",()=>SZ.oeffne(k,true)));if(SZ.online)w.append(btn("small primary",k==="code"?"Raum öffnen":"Gegen andere",()=>SZ.oeffne(k)));else if(!d.solo)w.append(el("small","","Geht nur auf der Online-Seite"))}
+      else{if(d.solo)w.append(btn("small"+(SZ.online?"":" primary"),k==="code"?"Allein ausprobieren":"Allein",()=>SZ.oeffne(k,true)));if(SZ.online)w.append(btn("small primary",k==="code"?"Raum öffnen":"Gegen andere",()=>SZ.oeffne(k)));else if(!d.solo)w.append(el("small","","Geht nur auf der Online-Seite"))}
       t.append(w);c.append(t);g.append(c)});
     h.append(g);
     const da=SZ.da();if(SZ.online){const p=el("p","sz-da");p.append(da.length?"Gerade auch hier: "+[...new Set(da.map(x=>x.name))].join(", "):"Gerade ist sonst niemand in diesem Tab. Wenn du einen Raum öffnest, bekommen alle auf der Seite eine Einladung.");h.append(p)}
