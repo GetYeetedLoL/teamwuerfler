@@ -6822,13 +6822,24 @@ html.neu #wand :is(button,.w-feld,.w-knopf,.w-foto,.w-panel,.w-feld img){border-
 /* ===== v20: Draft-Fenster fuer Zuschauer ===== */
 .tw-draft{position:fixed;inset:0;z-index:7000;background:#010a13;display:flex;flex-direction:column}
 .tw-draft[hidden]{display:none}
-.tw-draft>button{align-self:flex-end;margin:8px 10px}
+.tw-draft{transition:opacity .25s}
+.tw-draft.wait{opacity:0;pointer-events:none}
+.tw-bar{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(200,170,110,.35)}
+.tw-bar>:last-child{margin-left:auto}
+.tw-new{position:fixed;left:50%;translate:-50% 0;bottom:14px;z-index:7100}
 .tw-draft iframe{flex:1;width:100%;border:0}
 .tw-open{position:fixed;right:14px;bottom:14px;z-index:6900}
 /* Zuschauer: nur ansehen, Bedienknoepfe weg */
 .viewer #showgo,.viewer #lastgame,.viewer #clashgo,.viewer #nightShowBtn,.viewer .friend .acts,.viewer .friend .ctrls,.viewer .draftbtn,.viewer .lockbtn,.viewer #dmove,.viewer #play{display:none!important}
 .viewer .friend .ava,.viewer .link.name{pointer-events:none}
 html.viewer body #fmt button.showgo,html.viewer body #fmt button.lastgame,html.viewer body #fmt button.clashgo,html.viewer body #viewLobby .actions button.gameover:not(#go):not(#play),html.viewer body #viewLobby .actions button.focusbtn:not(#go):not(#play){display:none!important}
+.poolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;margin-bottom:14px;border:1px solid #c8aa6e;background:#071420;color:#f0e6d2}
+.poolbar span{flex:1 1 220px}
+.pooldlg ol{text-align:left;margin:10px auto;max-width:560px;line-height:1.6}
+.poollist{display:grid;gap:6px;text-align:left;margin:14px 0}
+.poollist>div{display:grid;grid-template-columns:minmax(120px,1fr) 3fr;gap:2px 12px;padding:8px 10px;background:rgba(200,170,110,.07)}
+.poollist small{grid-column:2;color:#e0b955}
+@media (max-width:600px){.poollist>div{grid-template-columns:1fr}.poollist small{grid-column:1}}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -10289,21 +10300,15 @@ const KLANG={"boomA":"T2dnUwACAAAAAAAAAAAHAAAAAAAAAJ/2RaoBE09wdXNIZWFkAQI4AYC7AA
 if(window.ONLINE){
   let links=null;
   const draftSide=i=>{
-    const own=p=>{
-      if(!p.riot||p.skill<5)return[]; /* Champions bleiben unter Staerke 5 verdeckt */
-      const c={};
-      MATCHES.forEach(m=>m.players.forEach(x=>{if(x.name!==p.riot)return;const e=c[x.champion]||(c[x.champion]={n:String(x.champion),g:0,w:0});e.g++;if(x.win)e.w++}));
-      const main=playMains(p).map(n=>({n,info:"Main"}));
-      const rest=Object.values(c).filter(e=>!main.some(m=>lc(slug(m.n))===lc(slug(e.n)))).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,5).map(e=>({n:e.n,info:e.w+"/"+e.g+" gewonnen"}));
-      return main.concat(rest).slice(0,6);
-    };
+    /* Champions bleiben unter Staerke 5 verdeckt */
+    const own=(p,role)=>!p.riot||p.skill<5?[]:champPool(p,role,10);
     const foes=result[1-i].rows.map(r=>r.p);
     return{
       name:result[i].name,
-      players:result[i].rows.map(r=>({n:r.p.name,role:r.role,champs:own(r.p)})),
-      enemy:result[1-i].rows.map(r=>({role:r.role,champs:own(r.p).slice(0,3).map(c=>c.n)})),
+      players:result[i].rows.map(r=>({n:r.p.name,role:r.role,champs:own(r.p,r.role)})),
+      enemy:result[1-i].rows.map(r=>({role:r.role,champs:own(r.p,r.role).slice(0,3).map(c=>c.n)})),
       forbidden:foes.filter(p=>p.ban).map(p=>({n:p.name,champs:String(p.ban).split(",").map(x=>x.trim()).filter(Boolean)})),
-      ideas:foes.map(p=>({n:p.name,champs:banTargets(p).map(e=>({n:e.n,info:banInfo(e)}))})).filter(x=>x.champs.length)
+      ideas:result[1-i].rows.map(({p,role})=>({n:p.name,champs:own(p,role).slice(0,4).map(e=>({n:e.n,info:e.info}))})).filter(x=>x.champs.length)
     };
   };
   const linkFor=t=>new URL("draft.html#l="+t,location.href.split(/[?#]/)[0]).href;
@@ -10602,7 +10607,7 @@ if(window.ONLINE&&ONLINE.admin){
     const s=state(),text=JSON.stringify(s);
     if(text===sent)return;
     sending=true;
-    try{if(await ONLINE.rpc("lobby_put",{data:s}))sent=text;else live=null}catch(e){}
+    try{if(await ONLINE.rpc("lobby_put",{data:s})){sent=text;ONLINE.cast({op:"lobby"})}else live=null}catch(e){}
     sending=false;
   }
   /* gibt es schon einen laufenden Link? Dann haelt dieses Geraet ihn aktuell */
@@ -10646,7 +10651,7 @@ if(window.ONLINE&&ONLINE.admin){
   };
 }
 if(window.ONLINE){
-  const box=$("showBox"),POP=".dodge,.duelparty";
+  const box=$("showBox"),POP=".dodge";
   const rollList=()=>[...rolls].map(([p,r])=>[keyOf(p),r]);
   /* Der Empfaenger von after.js steht erst nach diesem Skript, deshalb danach einhaengen */
   const listen=fn=>setTimeout(()=>{const base=ONLINE.live.on;ONLINE.live.on=(what,payload)=>what==="cast"?ONLINE.uncast(payload).then(fn).catch(()=>{}):base(what)},0);
@@ -10668,26 +10673,48 @@ if(window.ONLINE){
     new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(node=>{
       if(node.nodeType===1&&node.matches(POP))cast({op:"pop",cls:node.className,html:node.innerHTML,css:node.style.cssText});
     }))).observe(document.body,{childList:true});
+    /* Duell und Aufdecken: beim Zuschauer laeuft dieselbe Animation, und sie endet, wenn der Admin weiterklickt */
+    const baseEvent=showEvent;
+    showEvent=function(ev){baseEvent(ev);cast({op:"event",ev:{...ev,a:keyOf(ev.a),b:keyOf(ev.b)}})};
+    const baseClose=closeParty;
+    closeParty=function(n){baseClose(n);cast({op:"partyend",count:n.id==="count"})};
     /* Champion-Roulette */
     let lastRolls="[]";
     const baseLobbyDraw=renderLobby;
     renderLobby=function(){baseLobbyDraw.apply(this,arguments);const l=rollList(),t=JSON.stringify(l);if(t!==lastRolls){lastRolls=t;cast({op:"rolls",list:l})}};
     listen(o=>{if(o.op==="hello"&&box.open)begin()});
   }else{
-    const play=o=>{
-      if(o.op==="start"){slides=o.slides;slideNo=o.n;calmDown();if(!box.open)box.showModal();openSlide(false)}
+    /* Inter und Einblendungen kommen nur vom Admin, sonst wuerfelt jedes Geraet seinen eigenen */
+    crownInter=function(){};
+    new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.matches(POP)&&!n.mirror)n.remove()}))).observe(document.body,{childList:true});
+    const person=k=>st.players.find(p=>keyOf(p)===k);
+    let ending=0;
+    /* erster Klick deckt alles auf, zweiter schliesst. Sind die Teams noch unterwegs, wartet es darauf */
+    const endCount=()=>{
+      clearInterval(ending);const till=Date.now()+9000;
+      const go=()=>{const c=$("count");if(c.hidden||!c.onclick||!c.querySelector(".revealing"))return false;
+        for(let i=0;i<2&&c.onclick&&!c.classList.contains("bye");i++)c.onclick({});return true};
+      if(!go())ending=setInterval(()=>{if(go()||Date.now()>till)clearInterval(ending)},200);
+    };
+    const play=o=>{      if(o.op==="start"){slides=o.slides;slideNo=o.n;calmDown();if(!box.open)box.showModal();openSlide(false)}
       else if(o.op==="close"){box.open&&box.close()}
       else if(o.op==="next"&&box.open){slideNo=o.n;if(!o.acting&&act)act.finish();nextSlide()}
       else if(o.op==="back"&&box.open){slideNo=o.n;openSlide(true)}
       else if(o.op==="finish"){act&&act.finish()}
       else if(o.op==="pop"){
         document.querySelectorAll(POP).forEach(n=>n.remove());
-        const n=el("div");n.className=o.cls;n.innerHTML=o.html;n.style.cssText=o.css;n.onclick=()=>n.remove();
+        const n=el("div");n.mirror=true;n.className=o.cls;n.innerHTML=o.html;n.style.cssText=o.css;n.onclick=()=>n.remove();
         document.body.appendChild(n);setTimeout(()=>n.remove(),/inter/.test(o.cls)?6000:4000);
         if(/inter/.test(o.cls)){wahwah();setTimeout(()=>boom(1),250)}else wahwah();
       }
+      else if(o.op==="event"){const a=person(o.ev.a),b=person(o.ev.b);if(a&&b)showEvent({...o.ev,a,b})}
+      else if(o.op==="partyend"){
+        if(o.count)endCount();
+        else document.querySelectorAll(".duelparty:not(.bye)").forEach(n=>closeParty(n));
+      }
+      else if(o.op==="lobby")poll();
       else if(o.op==="rolls"){
-        rolls=new Map(o.list.map(([k,r])=>[st.players.find(p=>keyOf(p)===k),r]).filter(x=>x[0]));
+        if(!o.list.length&&!rolls.size)return;        rolls=new Map(o.list.map(([k,r])=>[st.players.find(p=>keyOf(p)===k),r]).filter(x=>x[0]));
         if(result){renderLobby();const a=audio();if(a)tone(a,a.currentTime,"square",660,660,.05,.06)}
       }
     };
@@ -10703,24 +10730,137 @@ if(window.ONLINE){
     setTimeout(()=>ONLINE.cast({op:"hello"}),2500);
     /* Format und Modus wie beim Admin anzeigen */
     const baseLobbyDraw=renderLobby;
-    renderLobby=function(){setFormat(st.format);setMode(st.mode);baseLobbyDraw.apply(this,arguments)};
+    renderLobby=function(){if(view.name==="lobby"){setFormat(st.format);setMode(st.mode)}baseLobbyDraw.apply(this,arguments)};
 
-    /* erst wenn der Draft startet, zoomt es zum eigenen Draft */
-    let frame=null,token="",seq="";
-    const wrap=el("div","tw-draft"),back=btn("small primary","Zurück zur Seite",()=>{wrap.hidden=true});
-    const show=()=>{wrap.hidden=false;if(!CALM.matches)wrap.animate([{opacity:0,transform:"scale(1.8)",filter:"blur(14px)"},{opacity:1,transform:"scale(1)",filter:"blur(0)"}],{duration:900,easing:"cubic-bezier(.22,.8,.3,1)"})};
-    const open=btn("small primary tw-open","📝 Mein Draft",show);
-    wrap.appendChild(back);wrap.hidden=true;open.hidden=true;document.body.append(wrap,open);
-    const poll=async()=>{
+    /* erst wenn der Draft startet, geht es zum eigenen Draft. Nach dem Neuladen bleibt es beim Knopf */
+    const over=overlay();let token="";
+    over.open.textContent="📝 Mein Draft";over.open.onclick=()=>over.show("#l="+token);
+    async function poll(){
       let l;try{l=await ONLINE.rpc("lobby_current",{})}catch(e){return}
       const d=l&&l.data||{};
-      if(d.phase!=="draft"){open.hidden=true;wrap.hidden=true;return}
-      open.hidden=false;
-      if(l.token!==token){token=l.token;frame&&frame.remove();frame=el("iframe");frame.title="Team und Draft";frame.src="draft.html#l="+token;wrap.appendChild(frame)}
-      if(d.seq!==seq){seq=d.seq;box.open&&box.close();show()}
-    };
+      if(d.phase!=="draft"){over.open.hidden=true;over.hide();return}
+      token=l.token;over.open.hidden=false;
+      if(d.seq!==localStorage.getItem("gy-draft-seen")){localStorage.setItem("gy-draft-seen",d.seq);box.open&&box.close();over.show("#l="+token,true)}
+    }
     poll();setInterval(()=>{if(!document.hidden)poll()},2500);
   }
+  /* Draft als Fenster ueber der Seite. Es bleibt unsichtbar, bis drinnen alles geladen ist, dann laeuft nur eine Animation */
+  function overlay(){
+    const wrap=el("div","tw-draft"),bar=el("div","tw-bar"),open=btn("small primary tw-open","",null);
+    let frame=null,now="",late=0;
+    const ready=()=>{clearTimeout(late);wrap.classList.remove("wait")};
+    const hide=()=>{wrap.hidden=true};
+    const show=(hash,fresh)=>{
+      if(fresh||hash!==now||!frame){
+        now=hash;frame&&frame.remove();frame=el("iframe");frame.title="Draft";frame.src="draft.html?v="+Date.now()+hash;
+        if(wrap.hidden)wrap.classList.add("wait");
+        wrap.appendChild(frame);clearTimeout(late);late=setTimeout(ready,5000);
+      }
+      wrap.hidden=false;
+    };
+    addEventListener("message",e=>{if(e.origin===location.origin&&frame&&e.source===frame.contentWindow&&e.data==="gy-draft-ready")ready()});
+    bar.appendChild(btn("small","Zurück zur Seite",hide));wrap.appendChild(bar);wrap.hidden=true;open.hidden=true;document.body.append(wrap,open);
+    return{wrap,bar,open,show,hide};
+  }
+  /* Admin: Knopf zum Draft, beide Seiten umschaltbar */
+  if(ONLINE.admin){
+    const over=overlay(),tabs=[0,1].map(i=>btn("small","",()=>go(i)));let side=0;
+    const running=()=>!!(st.lock&&st.draft&&st.draft.t&&result&&result.length===2);
+    const go=i=>{side=i;tabs.forEach((b,j)=>{b.textContent=result[j].name;b.classList.toggle("primary",j===i);b.setAttribute("aria-pressed",j===i)});over.show("#t="+st.draft.t[i])};
+    over.bar.prepend(...tabs);over.open.remove();
+    const enter=btn("small primary v2add","📝 Zum Draft",()=>go(side));enter.id="dopen";$("dsend").after(enter);
+    const baseLobbyDraw=renderLobby;
+    renderLobby=function(){baseLobbyDraw.apply(this,arguments);enter.hidden=!running();if(!running())over.hide()};
+    enter.hidden=!running();
+    let was=st.draft&&st.draft.at;setInterval(()=>{const at=st.draft&&st.draft.at;enter.hidden=!running();if(at!==was){was=at;over.hide()}},1000);
+  }
+  /* neue Fassung online? Dann Bescheid sagen, statt mit der alten weiterzulaufen */
+  let tag="";
+  const check=async()=>{
+    try{const r=await fetch("index.html",{method:"HEAD",cache:"no-store"}),t=r.ok&&r.headers.get("etag");if(!t)return;
+      if(tag&&t!==tag&&!document.querySelector(".tw-new"))document.body.appendChild(btn("small primary tw-new","Neue Version da: neu laden",()=>location.reload()));tag=tag||t}catch(e){}
+  };
+  check();setInterval(()=>{if(!document.hidden)check()},180000);
+}
+
+/* ===== v21: Spielerdaten. Wer spielt was wirklich, je Rolle. Riot-Spiele rechnen nur im Hintergrund mit, gezeigt werden nur Customs ===== */
+const champKey=n=>{const k=String(n).toLowerCase().replace(/[^a-z0-9]/g,"");return{wukong:"monkeyking",nunuwillump:"nunu",renataglasc:"renata"}[k]||k};
+/* Liste [{n,info,s}] fuer eine Person auf einer Rolle, das Passendste zuerst */
+function champPool(p,role,max){
+  if(!p.riot)return[];
+  const lim=(v,m)=>Math.max(-m,Math.min(m,v)),all={},at=n=>all[champKey(n)]||(all[champKey(n)]={n:String(n),s:0,g:0,w:0,adj:0,riot:0,main:false});
+  const data=st.pools&&st.pools.players&&st.pools.players[p.riot];
+  if(data)Object.entries(data.roles||{}).forEach(([ro,rows])=>rows.forEach(([n,g,w,wg])=>{
+    const own=ro===role,e=at(n);if(own)e.riot+=wg;
+    /* viel gespielt zaehlt am meisten, die Siegquote verschiebt kaum etwas (oft gespielt und schlecht ist auch okay); andere Rollen nur ein wenig */
+    e.s+=(own?1:.25)*(Math.min(4.2,1.35*Math.log(1+wg))+lim(((w+5)/(g+10)-.5)*3,.4));
+  }));
+  MATCHES.forEach(m=>m.players.forEach(x=>{
+    if(x.name!==p.riot)return;const e=at(x.champion);e.n=String(x.champion);e.g++;if(x.win)e.w++;
+    /* eigene Spiele: je Spiel hoechstens 0,25, zusammen hoechstens 0,5 */
+    try{const v=gamePerf(m).get(x.name);if(v&&isFinite(v.perf))e.adj=lim(e.adj+lim((v.perf-.15)*.3,.25),.5)}catch(err){}
+  }));
+  playMains(p).forEach(n=>{at(n).main=true});
+  return Object.values(all).map(e=>{
+    /* eingetragene Mains gelten, ausser die Daten zeigen, dass jemand sie auf dieser Rolle nicht spielt */
+    const main=e.main&&(!data||e.riot>0);
+    return{n:e.n,s:Math.round((e.s+e.adj+(main?1.2:0)+Math.min(1,e.g*.25))*10)/10,
+      info:[main?"Main":e.riot>=3?"spielt das oft":"",e.g?e.w+"/"+e.g+" gewonnen":""].filter(Boolean).join(", ")};
+  }).filter(e=>e.s>.9).sort((a,b)=>b.s-a.s).slice(0,max||10);
+}
+if(window.ONLINE&&ONLINE.admin){
+  const MONTH=30*864e5,age=()=>st.pools?Math.floor((Date.now()-st.pools.at)/864e5):null;
+  function read(text){
+    const d=JSON.parse(text.replace(/^\uFEFF/,""));
+    if(!d||d.art!=="getyeeted-spielerdaten"||!d.players||!isFinite(d.at))throw new Error("Das ist nicht die Datei spielerdaten.json.");
+    const known=new Set(st.players.map(p=>p.riot).filter(Boolean)),players={};
+    Object.entries(d.players).forEach(([n,x])=>{if(!known.has(n))return;const roles={};
+      ["TOP","JGL","MID","ADC","SUP"].forEach(r=>{const l=x.roles&&x.roles[r];if(Array.isArray(l))roles[r]=l.slice(0,12).filter(e=>/^[A-Za-z]{2,20}$/.test(e[0])).map(e=>[e[0],+e[1]||0,+e[2]||0,+e[3]||0])});
+      players[n]={last:+x.last||0,roles}});
+    if(!Object.keys(players).length)throw new Error("In der Datei steht niemand aus eurer Liste.");
+    return{at:+d.at,players};
+  }
+  function dataDialog(){
+    const d=el("dialog","v2dlg pooldlg"),note=el("p","zwhen"),list=el("div","poollist"),acts=el("div","zacts"),file=el("input");
+    file.type="file";file.accept=".json,application/json";file.hidden=true;
+    const show=()=>{
+      const a=age();
+      note.textContent=a==null?"Noch nichts geladen. Der Draft kennt nur Mains und Customs.":"Stand: "+new Date(st.pools.at).toLocaleDateString("de-AT")+(a>30?", schon "+a+" Tage alt.":".");
+      list.replaceChildren(...st.players.filter(p=>p.riot).map(p=>{
+        const row=el("div"),x=st.pools&&st.pools.players[p.riot],roles=p.roles&&p.roles.length?p.roles:[],hints=[];
+        const top=roles.slice(0,2).map(r=>r+": "+(champPool(p,r,4).map(c=>champKey(c.n)==="monkeyking"?"Wukong":c.n.replace(/([a-z])([A-Z])/g,"$1 $2")).join(", ")||"keine Daten"));
+        if(st.pools&&!x)hints.push("fehlt in den Daten");
+        if(x&&x.last&&Date.now()-x.last>90*864e5)hints.push("lange nicht gespielt");
+        if(x&&p.mains&&p.mains.length){const has=new Set(Object.values(x.roles).flat().filter(e=>e[1]>1).map(e=>champKey(e[0])));const old=p.mains.filter(n=>!has.has(champKey(n)));if(old.length)hints.push("spielt kaum noch: "+old.join(", "))}
+        row.append(el("b","",p.name),el("span","",p.skill<5?"Champions verdeckt (unter Stärke 5)":top.join(" | ")||"keine Rolle eingetragen"));
+        if(hints.length&&p.skill>=5||hints.length&&!x&&st.pools)row.appendChild(el("small","",hints.join(", ")));
+        return row;
+      }));
+    };
+    file.onchange=async()=>{
+      try{st.pools=read(await file.files[0].text());delete st.poolsLater;save();remind();show();note.textContent="Geladen. "+note.textContent}
+      catch(e){note.textContent="Ging nicht: "+(e instanceof SyntaxError?"Die Datei ist beschädigt.":e.message)}
+      file.value="";
+    };
+    const how=el("ol");["Neuen Riot-Key holen (developer.riotgames.com) und in daten/riotkey.txt speichern.","Riot-Import.bat im Ordner GetYeeted-Teamwuerfler doppelklicken und warten.","Hier die Datei daten/spielerdaten.json laden."].forEach(t=>how.appendChild(el("li","",t)));
+    acts.append(btn("small primary","Datei laden",()=>file.click()),btn("small","Schließen",()=>d.close()));
+    d.append(el("h2","","Spielerdaten"),note,how,file,acts,list,el("p","zwhen","Die Riot-Spiele helfen nur bei den Vorschlägen. Angezeigt werden weiter nur eure Customs."));
+    d.onclose=()=>d.remove();document.body.appendChild(d);show();d.showModal();
+  }
+  /* einmal im Monat erinnern */
+  let bar=null;
+  function remind(){
+    const a=age(),due=(a==null||a>=30)&&!(st.poolsLater&&Date.now()-st.poolsLater<MONTH);
+    if(!due){bar&&bar.remove();bar=null;return}
+    if(bar)return;
+    bar=el("div","poolbar");bar.setAttribute("role","status");
+    bar.append(el("span","",a==null?"Für passende Champions fehlen noch die Spielerdaten.":"Die Spielerdaten sind "+a+" Tage alt."),
+      btn("small primary",a==null?"Laden":"Aktualisieren",dataDialog),btn("small","Nächsten Monat",()=>{st.poolsLater=Date.now();save();remind()}));
+    document.querySelector(".main").prepend(bar);
+  }
+  const me=document.querySelector(".top .me");
+  me.insertBefore(btn("small","Spielerdaten",dataDialog),me.firstChild);
+  setTimeout(remind,3000);setInterval(remind,36e5);
 }
 
 /* ===== Zurueck-Knopf des Browsers: schliesst erst offene Fenster, geht dann zum vorigen Reiter ===== */
