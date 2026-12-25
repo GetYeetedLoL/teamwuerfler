@@ -6818,6 +6818,15 @@ html.neu #wand :is(button,.w-feld,.w-knopf,.w-foto,.w-panel,.w-feld img){border-
 .cl-ch img{display:block;width:100%;aspect-ratio:1;border-radius:8px}
 .cl-ch.gone img{filter:grayscale(1);opacity:.35}
 .cl-ch.gone.foe img{box-shadow:inset 0 0 0 2px #ff5d5d;border:2px solid #ff5d5d;filter:none;opacity:.6}
+
+/* ===== v20: Draft-Fenster fuer Zuschauer ===== */
+.tw-draft{position:fixed;inset:0;z-index:7000;background:#010a13;display:flex;flex-direction:column}
+.tw-draft[hidden]{display:none}
+.tw-draft>button{align-self:flex-end;margin:8px 10px}
+.tw-draft iframe{flex:1;width:100%;border:0}
+.tw-open{position:fixed;right:14px;bottom:14px;z-index:6900}
+/* Rubbelfeld nicht vorab verraten */
+.tw-guest #showBody .secretbox:has(canvas)>:not(canvas){filter:blur(22px)}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -10290,6 +10299,7 @@ if(window.ONLINE){
     return{
       name:result[i].name,
       players:result[i].rows.map(r=>({n:r.p.name,role:r.role,champs:own(r.p)})),
+      enemy:result[1-i].rows.map(r=>({role:r.role,champs:own(r.p).slice(0,3).map(c=>c.n)})),
       forbidden:foes.filter(p=>p.ban).map(p=>({n:p.name,champs:String(p.ban).split(",").map(x=>x.trim()).filter(Boolean)})),
       ideas:foes.map(p=>({n:p.name,champs:banTargets(p).map(e=>({n:e.n,info:banInfo(e)}))})).filter(x=>x.champs.length)
     };
@@ -10297,14 +10307,14 @@ if(window.ONLINE){
   const linkFor=t=>new URL("draft.html#l="+t,location.href.split(/[?#]/)[0]).href;
 
   const plainNote=banNote;
-  banNote=i=>(links?"📝 **Euer Draft, Link öffnen und Namen antippen:** <"+links[i]+">\n\n":"")+plainNote(i);
+  banNote=i=>(links?"📝 **Teams, Draft und Live-Anzeige, Link öffnen und Namen antippen:** <"+links[i]+">\n\n":"")+plainNote(i);
   const plainNotes=banNotes;
   banNotes=async post=>{
     links=null;let failed="";
     if(post&&result&&result.length===2){
       try{
         st.draft={t:await ONLINE.rpc("draft_start",{sides:[draftSide(0),draftSide(1)]}),at:Date.now()};save();
-        const one=linkFor((await ONLINE.rpc("lobby_link",{})).token);links=[one,one];
+        await ONLINE.rpc("lobby_link",{});const one=(await TW_playerLink()).url;links=[one,one];
       }
       catch(e){failed="Draft-Link konnte nicht erstellt werden."}
     }
@@ -10556,7 +10566,7 @@ if(window.ONLINE){
   const before=renderLobby;
   renderLobby=function(){restore();before();free.hidden=!locked()};
   document.addEventListener("click",e=>{
-    if(!locked()||!e.target.closest("#go,#play,#dodge,#roulette,.draftbtn"))return;
+    if(!locked()||!e.target.closest("#go,#play,#roulette,.draftbtn"))return;
     e.stopImmediatePropagation();e.preventDefault();
     alert("Die Teams sind fest. Erst „Teams fest – lösen“ drücken (Admin).");
   },true);
@@ -10569,8 +10579,11 @@ if(window.ONLINE){
 
 /* ===== v19: Spieler-Link live halten und ein Fenster fuer alle Links ===== */
 if(window.ONLINE&&ONLINE.admin){
-  const linkFor=t=>new URL("draft.html#l="+t,location.href.split(/[?#]/)[0]).href;
-  let sent="",sending=false,rolling=0,live=null;
+  /* der Zuschauer-Link steht im gemeinsamen Stand, damit alle Admins denselben verschicken */
+  window.TW_playerLink=async()=>{
+    if(st.playerLink&&Date.parse(st.playerLink.expires)>Date.now()+36e5)return st.playerLink;
+    const r=await ONLINE.helperLink(true);st.playerLink={url:r.url,expires:r.expires};save();return st.playerLink;
+  };  let sent="",sending=false,rolling=0,live=null;
   function state(){
     const two=result&&result.length===2,names=st.players.filter(p=>p.on).map(p=>p.name);
     const s={names,phase:"wait"};
@@ -10609,15 +10622,75 @@ if(window.ONLINE&&ONLINE.admin){
   }
   function linksDialog(){
     const d=el("dialog","v2dlg"),acts=el("div","zacts");
-    d.append(el("h2","","🔗 Links"),linkBox("Spieler-Link (12 h)","Ein Link für alle: Namen antippen, Team live sehen, beim Start in den Draft.",
-      async()=>{const r=await ensure();return{url:linkFor(r.token),expires:r.expires}},
-      async()=>{await ONLINE.rpc("lobby_stop",{});live=null}));
-    if(!ONLINE.helper)d.append(linkBox("Admin-Link (12 h)","Volle Admin-Rechte. Wer den Link hat, kann alles, auch löschen.",()=>ONLINE.helperLink(),async()=>{const r=await ONLINE.helperStop();if(!r.ok)throw new Error(r.msg)}));
+    d.append(el("h2","","🔗 Links"),linkBox("Spieler-Link (12 h)","Ein Link für alle: ganze Seite ansehen, nichts ändern, beim Start in den eigenen Draft.",
+      async()=>{await ensure();return TW_playerLink()},
+      async()=>{await ONLINE.rpc("lobby_stop",{});live=null;delete st.playerLink;save()}));
+    if(!ONLINE.helper)d.append(linkBox("Admin-Link (12 h)","Volle Admin-Rechte. Wer den Link hat, kann alles, auch löschen.",()=>ONLINE.helperLink(),async()=>{const r=await ONLINE.helperStop();if(!r.ok)throw new Error(r.msg);delete st.playerLink;save()}));
     acts.appendChild(btn("small","Schließen",()=>d.close()));d.appendChild(acts);
     d.onclose=()=>d.remove();document.body.appendChild(d);d.showModal();
   }
   const me=document.querySelector(".top .me");
   me.insertBefore(btn("small","🔗 Links",linksDialog),me.firstChild);
+}
+
+/* ===== v20: Dodge holt alle zurueck; Zuschauer sehen Siegerehrung, Dodge und Draft live ===== */
+{
+  const dodgeBtn=$("dodge"),plain=dodgeBtn.onclick;
+  dodgeBtn.onclick=e=>{
+    if(typeof LIVE!=="undefined"&&LIVE&&result&&result.length===2)discordGather(); /* liest die Teams sofort */
+    delete st.lock;delete st.draft;save();
+    if(plain)plain.call(dodgeBtn,e);
+    if(window.ONLINE&&ONLINE.admin)ONLINE.putShow({dodge:Date.now()}).catch(()=>{});
+  };
+}
+if(window.ONLINE){
+  const box=$("showBox"),body=$("showBody");
+  if(ONLINE.admin){
+    /* die Siegerehrung so uebertragen, wie sie bei mir aussieht */
+    let timer=0,last="";
+    const snap=()=>{
+      if(!box.open)return{open:false};
+      let html=body.innerHTML;
+      for(const [k,v] of Object.entries(ONLINE.photos()))html=html.split(v).join("photo:"+k);
+      return{open:true,html,cls:box.className,bg:box.dataset.bg||"",pos:$("showPos").textContent};
+    };
+    const send=()=>{clearTimeout(timer);timer=setTimeout(()=>{const s=snap(),t=JSON.stringify(s);if(t===last||t.length>150000)return;last=t;ONLINE.putShow(s).catch(()=>{last=""})},350)};
+    new MutationObserver(send).observe(box,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","data-bg"]});
+    box.addEventListener("close",send);
+  }else{
+    document.body.classList.add("tw-guest");
+    let dodged=Date.now();
+    const show=async()=>{
+      let s;try{s=await ONLINE.getShow()}catch(e){return}
+      if(!s)return;
+      if(s.dodge){if(s.dodge>dodged){dodged=s.dodge;box.open&&box.close();dodge("Die ganze Lobby")}return}
+      if(!s.open){box.open&&box.close();return}
+      let html=s.html;const ph=ONLINE.photos();
+      html=html.replace(/photo:([A-Za-z0-9]+)/g,(m,k)=>ph[k]||"");
+      body.innerHTML=html;box.className=s.cls;box.dataset.bg=s.bg;$("showPos").textContent=s.pos;
+      if(!box.open)box.showModal();
+    };
+    /* nur ansehen: Klicks blaettern nicht */
+    box.onclick=e=>{if(e.target.closest("#showClose"))box.close()};box.onkeydown=null;
+    ["showBack","showNext","showCopy"].forEach(id=>$(id).style.display="none");
+    setTimeout(()=>{const baseOn=ONLINE.live.on;ONLINE.live.on=what=>what==="show"?show():baseOn(what)},0); /* after.js setzt den Empfaenger erst danach */
+
+    /* Draft und Namenswahl liegen als Fenster ueber der Seite */
+    let frame=null,token="",phase="",seq="";
+    const wrap=el("div","tw-draft"),back=btn("small primary","Seite ansehen",()=>{wrap.hidden=true});
+    const open=btn("small primary tw-open","📝 Mein Team",()=>{wrap.hidden=false});
+    wrap.appendChild(back);wrap.hidden=true;open.hidden=true;document.body.append(wrap,open);
+    const poll=async()=>{
+      let l;try{l=await ONLINE.rpc("lobby_current",{})}catch(e){return}
+      if(!l){open.hidden=true;wrap.hidden=true;return}
+      open.hidden=false;
+      if(l.token!==token){token=l.token;frame&&frame.remove();frame=el("iframe");frame.title="Team und Draft";frame.src="draft.html#l="+token;wrap.appendChild(frame);wrap.hidden=false}
+      const d=l.data||{};
+      if(d.phase==="draft"&&d.seq!==seq){seq=d.seq;box.open&&box.close();wrap.hidden=false}
+      phase=d.phase;
+    };
+    poll();setInterval(()=>{if(!document.hidden)poll()},2500);
+  }
 }
 
 /* ===== Zurueck-Knopf des Browsers: schliesst erst offene Fenster, geht dann zum vorigen Reiter ===== */
@@ -10945,11 +11018,15 @@ const ONLINE=window.ONLINE={
   logout(){localStorage.removeItem(STORE);location.reload()},
   get helper(){return !!session.helper},
   /* Vertretungs-Link: der Schluessel steht nur hinter dem #, er geht nie an den Server */
-  async helperLink(){
-    const r=await ONLINE.fn("helfer",{action:"neu"});if(!r.ok)throw new Error(r.msg);
+  async helperLink(viewer){
+    const r=await ONLINE.fn("helfer",{action:"neu",viewer:!!viewer});if(!r.ok)throw new Error(r.msg);
     return{url:location.origin+location.pathname+"#h="+r.token+"."+session.key.replace(/\+/g,"-").replace(/\//g,"_"),expires:r.expires};
   },
-  helperStop:()=>ONLINE.fn("helfer",{action:"sperren"})
+  helperStop:()=>ONLINE.fn("helfer",{action:"sperren"}),
+  /* Live-Anzeige (Siegerehrung, Dodge): nur Admins schreiben, verschluesselt */
+  async putShow(o){await putBlob("show",await sealText(JSON.stringify(o)));live.send("show")},
+  async getShow(){const d=await getBlob("show");return d?JSON.parse(await openText(d)):null},
+  photos:()=>photos
 };
 
 /* ----- Anmeldung ----- */
@@ -10966,15 +11043,19 @@ function form(msg){
 async function signIn(){
   try{session=JSON.parse(localStorage.getItem(STORE))}catch(e){}
   const h=/^#h=([a-f0-9]{48})\.([A-Za-z0-9_=-]+)$/.exec(location.hash);
+  if(h)history.replaceState(null,"",location.pathname+location.search);
+  /* wer schon ein eigenes Konto hat oder diesen Link schon benutzt hat, bleibt einfach angemeldet */
+  if(h&&CFG.url&&CFG.key&&session&&session.key&&session.refresh&&(!session.helper||session.link===h[1])){
+    try{await auth("refresh_token",{refresh_token:session.refresh});await loadKeys(unb64(session.key));await readState();if(stateText!=="null")return}catch(e){}
+  }
   if(h&&CFG.url&&CFG.key){
-    history.replaceState(null,"",location.pathname+location.search);
-    $q("#gate").hidden=false;$q("#gate .gmsg").textContent="Admin-Link wird geprüft …";
+    $q("#gate").hidden=false;$q("#gate .gmsg").textContent="Link wird geprüft …";
     let note="Der Admin-Link hat nicht geklappt.";
     try{
       const r=await(await realFetch(CFG.url+"/functions/v1/helfer",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({action:"einloesen",token:h[1]})})).json();
       if(!r.ok){note=r.msg;throw new Error("link")}
       const raw=unb64(h[2].replace(/-/g,"+").replace(/_/g,"/"));
-      session={name:"vertretung",helper:true};
+      session={name:"gast",helper:true,link:h[1]};
       await auth("password",{email:r.email,password:r.password});
       await loadKeys(raw);await readState();session.key=b64(raw);remember();return;
     }catch(e){alert(note);session=null;try{session=JSON.parse(localStorage.getItem(STORE))}catch(x){}}

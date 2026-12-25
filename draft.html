@@ -42,6 +42,16 @@ input{width:100%;font:inherit;padding:9px 12px;border-radius:10px;border:1px sol
 .card b{font-family:var(--head);font-size:17px;color:var(--hi)}
 .ban{color:var(--bad)}
 .msg{margin:60px auto;max-width:420px;text-align:center}
+.comp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.comp.top{border-color:var(--gold);border-width:2px}
+.comp h3{font-size:18px}.comp p{margin:2px 0 8px;color:var(--mut);font-size:13px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.five>*{text-align:center;font-size:11px;color:var(--mut);overflow:hidden;white-space:nowrap}
+.five img{width:100%;max-width:74px;aspect-ratio:1;border-radius:8px;border:2px solid transparent;display:block;margin:0 auto}
+.five .own img{border-color:var(--side)}
+.live{border:2px solid #49d17d;border-radius:12px;padding:8px 12px;margin-top:12px;background:#07170f}
+.live h2{margin:0 0 4px;color:#49d17d}.live p{margin:6px 0 0}
+.act{margin-top:8px;margin-right:8px;padding:7px 14px;border:1px solid var(--gold);border-radius:999px;font-family:var(--head);text-transform:uppercase}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:16px}
 .names button{padding:14px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-family:var(--head);font-size:18px;text-transform:uppercase}
 .who{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:13px;margin-bottom:10px}
@@ -116,7 +126,8 @@ function chip(c,title,note){
   b.append(img(c),t);return b;
 }
 function picker(){
-  const box=el("div","picker"),ban=sel.kind==="ban",no=ban?forbidden():new Set();
+  const box=el("div","picker"),ban=sel.kind==="ban",no=ban?forbidden():new Set(),l=live();
+  if(l)l.gone.forEach(id=>no.add(id));
   box.appendChild(el("h3","",ban?"Bann "+(sel.slot+1)+" vorschlagen":ROLES[sel.slot]+" vorschlagen"));
   const chips=el("div","chips");
   if(ban)(d.data.ideas||[]).forEach(p=>p.champs.forEach(x=>{const c=find(x.n);if(c&&!no.has(c.id))chips.appendChild(chip(c,c.name,p.n+(x.info?" · "+x.info:"")))}));
@@ -125,7 +136,7 @@ function picker(){
   const input=el("input");input.placeholder="Champion suchen";input.value=query;input.id="search";input.setAttribute("aria-label","Champion suchen");
   const grid=el("div","grid");
   const fill=()=>{grid.replaceChildren(...champs.filter(c=>norm(c.name).includes(norm(query))).map(c=>{
-    const off=no.has(c.id),b=btn(off?"no":"",off?null:()=>vote(c));b.disabled=off;b.title=off?c.name+": diesen dürft ihr nicht bannen":c.name;b.append(img(c),c.name);return b}))};
+    const off=no.has(c.id),b=btn(off?"no":"",off?null:()=>vote(c));b.disabled=off;b.title=off?c.name+": gesperrt oder schon weg":c.name;b.append(img(c),c.name);return b}))};
   input.oninput=()=>{query=input.value;fill()};
   input.onkeydown=e=>{if(e.key==="Enter"){const c=champs.find(c=>norm(c.name).startsWith(norm(query))&&!no.has(c.id));if(c&&query)vote(c)}};
   fill();box.append(input,grid);
@@ -136,6 +147,165 @@ function info(){
   (d.data.players||[]).forEach(p=>{const c=el("div","card");c.append(el("b","",p.n+" · "+(ROLES[CODE[p.role]]||"")),el("div","",p.champs.length?p.champs.map(x=>x.n+(x.info?" ("+x.info+")":"")).join(", "):"noch nichts gespeichert"));wrap.appendChild(c)});
   return wrap;
 }
+/* ---- Rat, Comps und Zufall ---- */
+const L5=s=>s.split("|").map(x=>x.split(","));
+const COMPS=[
+  {k:"engage",n:"Engage",why:"Zusammen rein und gewinnen. Stark gegen Magier und alles, was aus der Distanz pokt.",c:L5("Malphite,Ornn,Sion,Kennen|JarvanIV,Amumu,Sejuani,Zac,Wukong|Orianna,Galio,Lissandra,Annie|MissFortune,Samira,Ashe,Jhin|Leona,Nautilus,Rell,Alistar,Rakan")},
+  {k:"poke",n:"Poke",why:"Aus der Distanz zermürben, dann erst kämpfen. Gut gegen viele Nahkämpfer ohne Sprung.",c:L5("Jayce,Gnar,Kennen,Gangplank|Nidalee,Elise,Karthus,Graves|Ziggs,Xerath,Zoe,Velkoz,Corki|Ezreal,Caitlyn,Varus,Jhin|Karma,Lux,Zyra,Brand")},
+  {k:"side",n:"Sidelane",why:"Getrennt Türme holen und Kämpfe meiden. Gut gegen ein langsames Team.",c:L5("Fiora,Jax,Camille,Tryndamere,Yorick,Trundle|Nocturne,MasterYi,Udyr,Viego|TwistedFate,Ryze,Yasuo,Yone|Sivir,Tristana,Ezreal|Bard,TahmKench,Janna,Thresh")},
+  {k:"peel",n:"Beschützt den Carry",why:"Alle halten den ADC am Leben. Gut gegen Assassinen und Taucher.",c:L5("Shen,Ornn,Poppy,Maokai|Ivern,Sejuani,Maokai|Orianna,Karma,Lulu|Jinx,KogMaw,Aphelios,Vayne,Twitch|Lulu,Janna,Milio,Braum,Thresh")},
+  {k:"yordle",n:"Goofy: Yordle-Armee",why:"Klein, frech, nervig.",c:L5("Teemo,Rumble,Kled,Gnar,Kennen|Poppy,Rumble,Kled|Veigar,Ziggs,Heimerdinger,Vex,Corki|Tristana,Corki,Ziggs|Lulu,Yuumi")},
+  {k:"ninja",n:"Goofy: Keiner sieht uns",why:"Nur Leute, die verschwinden.",c:L5("Teemo,Akshan,Vayne|Evelynn,Shaco,Khazix,Rengar|Akali,Katarina,Talon|Twitch,Vayne,KaiSa|Pyke")},
+  {k:"global",n:"Goofy: Überall gleichzeitig",why:"Ultis quer über die ganze Karte.",c:L5("Shen,Gangplank|Nocturne,Karthus|TwistedFate,Galio,Ryze|Ashe,Jhin,Draven,Ezreal|Bard,Pantheon,Soraka")}
+];
+let comp="",dice=[null,null,null,null,null];
+/* ---- Live aus dem League-Client ---- */
+function live(){
+  const l=d&&d.live;if(!l)return null;
+  const by=k=>champs.find(c=>c.key===k),list=a=>(a||[]).map(x=>Object.assign({champ:by(x.c)},x)).filter(x=>x.champ);
+  const us=[null,null,null,null,null],rest=[];
+  list(l.us).forEach(x=>{if(x.r>=0&&x.r<5&&!us[x.r])us[x.r]=x;else rest.push(x)});
+  /* ohne feste Rollen (eigene Spiele): erst nach den Champions der Spieler, dann nach den Comp-Listen */
+  rest.forEach(x=>{
+    const free=[0,1,2,3,4].filter(i=>!us[i]);
+    const i=free.find(i=>own(i,x.champ))??free.find(i=>COMPS.slice(0,4).some(k=>k.c[i].map(find).includes(x.champ)))??free[0];
+    if(i!=null)us[i]=x;
+  });
+  const bans=(l.bans||[]).map(by).filter(Boolean),them=list(l.them).map(x=>x.champ);
+  const gone=new Set([...bans,...them,...us.filter(Boolean).map(x=>x.champ)].map(c=>c.id));
+  return{us,them,bans,gone};
+}
+const banned=()=>{const l=live();return l?new Set(l.gone):new Set([0,1,2,3,4].map(i=>proposals("ban",i)[0]).filter(Boolean).map(x=>x.c.id))};
+const own=(slot,c)=>!!owner(slot)&&owner(slot).champs.some(x=>find(x.n)===c);
+/* je Rolle ein Champion: erst aus dem eigenen Pool, sonst aus der Liste; keiner doppelt oder gebannt */
+function fill(k){
+  const used=banned(),l=live();
+  return k.c.map((names,i)=>{
+    if(l&&l.us[i])return l.us[i].champ; /* schon gewaehlt, bleibt */
+    const list=names.map(find).filter(c=>c&&!used.has(c.id));
+    const c=list.find(c=>own(i,c))||list[0]||null;if(c)used.add(c.id);return c;
+  });
+}
+/* was haben die Gegner? aus ihren Lieblingschampions */
+function counter(){
+  const l=live(),foes=l&&l.them.length>1?l.them:(d.data.enemy||[]).flatMap(e=>e.champs.slice(0,2)).map(find).filter(Boolean);
+  const count=tag=>foes.filter(c=>c.tags&&c.tags[0]===tag).length;
+  if(!foes.length)return{k:"engage",why:"Zu den Gegnern ist nichts gespeichert, Engage klappt am einfachsten."};
+  if(count("Assassin")>=2)return{k:"peel",why:"Die spielen gern Assassinen, also den Carry beschützen."};
+  if(count("Tank")>=3)return{k:"side",why:"Die sind dick und langsam, also Türme holen statt kämpfen."};
+  if(count("Mage")+count("Marksman")>=4)return{k:"engage",why:"Die wollen aus der Distanz spielen, also reinspringen."};
+  if(count("Fighter")>=4)return{k:"poke",why:"Die müssen nah ran, also vorher zermürben."};
+  return{k:"engage",why:"Die sind gemischt, Engage ist die sichere Wahl."};
+}
+function five(champs,onClick){
+  const row=el("div","five");
+  champs.forEach((c,i)=>{const b=onClick?btn(c&&own(i,c)?"own":"",()=>onClick(i)):el("div",c&&own(i,c)?"own":"");if(c)b.append(img(c),c.name);else b.textContent="–";row.appendChild(b)});
+  return row;
+}
+/* die eigene Stimme setzen, ohne eine schon gesetzte wieder zurueckzunehmen */
+async function put(list){
+  for(const [kind,slot,c] of list){
+    if(!c||(d.board[kind+":"+slot+":"+c.id]||[]).includes(voter))continue;
+    sel={kind,slot};await vote(c);
+  }
+}
+function action(text,fn){const b=btn("act",async()=>{b.disabled=true;await fn();b.disabled=false});b.textContent=text;return b}
+function compCard(k,head,why,top){
+  const box=el("div","comp"+(top?" top":"")),champs=fill(k);
+  box.append(el("h3","",head),el("p","",why),five(champs),action("Als Picks vorschlagen",()=>put(champs.map((c,i)=>["pick",i,c]))));
+  return box;
+}
+function roll(i){
+  const l=live();if(l&&l.us[i]){dice[i]=l.us[i].champ;return}
+  const used=banned();dice.forEach((c,j)=>c&&j!==i&&used.add(c.id));
+  const pool=[...new Set([...(owner(i)?owner(i).champs.map(x=>x.n):[]),...COMPS.slice(0,4).flatMap(k=>k.c[i])].map(find).filter(c=>c&&!used.has(c.id)&&c!==dice[i]))];
+  dice[i]=pool[Math.floor(Math.random()*pool.length)]||null;
+}
+function redraw(){last="";draw()}
+/* Comp, die zum Gegner und zu den eigenen Picks am besten passt */
+function pickBest(c){
+  const l=live(),score=k=>(k.k===c.k?3:0)+(l?l.us.filter((x,i)=>x&&k.c[i].map(find).includes(x.champ)).length*2:0);
+  return COMPS.slice(0,4).reduce((a,k)=>score(k)>score(a)?k:a,COMPS.find(k=>k.k===c.k));
+}
+function liveBox(){
+  const l=live();if(!l)return[];
+  const box=el("div","live"),names=a=>a.length?a.map(x=>x.name).join(", "):"noch nichts";
+  box.append(el("h2","","Live aus dem Champ Select"),el("p","","Gebannt: "+names(l.bans)),el("p","","Die haben: "+names(l.them)),
+    el("p","","Ihr habt: "+names(l.us.filter(Boolean).map(x=>x.champ))));
+  const next=fill(pickBest(counter())).map((c,i)=>l.us[i]||!c?null:ROLES[i]+" "+c.name).filter(Boolean);
+  box.appendChild(el("p","",next.length?"Als Nächstes: "+next.join(" · "):"Alle gewählt. Viel Erfolg!"));
+  return[box];
+}
+/* das Skript fuer den PC, mit dem Link dieser Seite schon drin */
+function script(){
+  return[
+    "<# :","@echo off",'set "GY=%~f0"','powershell -NoProfile -Command "iex (Get-Content -Raw -LiteralPath $env:GY)"',"pause","exit /b","#>",
+    "# GetYeeted Live-Draft: liest nur den Champ Select aus deinem League-Client und schickt Picks und Banns an eure Draft-Seite",
+    "$ErrorActionPreference='Stop'",
+    "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12",
+    "$api='"+CFG.url+"/rest/v1/rpc/draft_live'",
+    "$key='"+CFG.key+"'",
+    "$draft='"+token+"'",
+    "$said=''; $sent=''; $at=[DateTime]::MinValue",
+    "function Note($m){ if($m -ne $script:said){ Write-Host $m; $script:said=$m } }",
+    "function Lock {",
+    "  $f=@()",
+    "  $p=Get-Process LeagueClientUx -ErrorAction SilentlyContinue | Select-Object -First 1",
+    "  if($p -and $p.Path){ $f+=Join-Path (Split-Path $p.Path) 'lockfile' }",
+    "  $f+='C:\\Riot Games\\League of Legends\\lockfile'",
+    "  foreach($x in $f){ if(Test-Path $x){ $s=New-Object IO.FileStream($x,'Open','Read','ReadWrite'); $r=New-Object IO.StreamReader($s); $t=$r.ReadToEnd(); $r.Close(); return $t.Split(':') } }",
+    "}",
+    "Write-Host 'Fenster offen lassen. Zumachen beendet das Mitlesen.'",
+    "$roles=@{top=0;jungle=1;middle=2;bottom=3;utility=4}",
+    "while($true){",
+    "  Start-Sleep -Seconds 2",
+    "  try{",
+    "    $l=Lock; if(-not $l){ Note 'Warte auf den League-Client ...'; continue }",
+    "    $raw=& curl.exe -sk -u ('riot:'+$l[3]) ('https://127.0.0.1:'+$l[2]+'/lol-champ-select/v1/session')",
+    "    $s=($raw -join '') | ConvertFrom-Json",
+    "    if(-not $s.myTeam){ Note 'Warte auf den Champ Select ...'; continue }",
+    "    $bans=@(); $done=@{}",
+    "    foreach($g in $s.actions){ foreach($a in $g){ if($a.completed -and $a.championId -gt 0){ if($a.type -eq 'ban'){ $bans+=[int]$a.championId } elseif($a.type -eq 'pick'){ $done[[int]$a.actorCellId]=$true } } } }",
+    "    $us=@(); foreach($m in $s.myTeam){ $c=$m.championId; if(-not $c){ $c=$m.championPickIntent }; if($c){ $r=-1; if($m.assignedPosition -and $roles.ContainsKey([string]$m.assignedPosition)){ $r=$roles[[string]$m.assignedPosition] }; $us+=@{c=[int]$c; r=$r; l=[bool]$done[[int]$m.cellId]} } }",
+    "    $them=@(); foreach($m in $s.theirTeam){ if($m.championId){ $them+=@{c=[int]$m.championId} } }",
+    "    $body=@{t=$draft; data=@{bans=@($bans); us=@($us); them=@($them)}} | ConvertTo-Json -Depth 5 -Compress",
+    "    if($body -ne $sent -or ((Get-Date)-$at).TotalSeconds -gt 30){",
+    "      $ok=Invoke-RestMethod -Method Post -Uri $api -Headers @{apikey=$key} -ContentType 'application/json' -Body $body",
+    "      if(-not $ok){ Note 'Der Draft-Link ist abgelaufen. Lade dir das Skript neu herunter.'; continue }",
+    "      $sent=$body; $at=Get-Date; Note ('Live: '+$bans.Count+' Banns, '+($us.Count+$them.Count)+' Picks')",
+    "    }",
+    "  } catch { Note 'Gerade keine Verbindung, ich versuche es weiter ...' }",
+    "}"
+  ].join("\r\n")+"\r\n";
+}
+function download(){
+  const a=el("a");a.href=URL.createObjectURL(new Blob([script()],{type:"text/plain"}));a.download="getyeeted-live-draft.cmd";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function liveOffer(){
+  if(/Android|iPhone|iPad/.test(navigator.userAgent))return[];
+  const box=el("div","comp");
+  box.append(el("p","","Live mitlesen: Einer pro Team, der selbst im Champ Select sitzt, lädt das Skript und startet es auf seinem PC. Es liest nur Picks und Banns und steuert nichts. Windows fragt beim ersten Start nach: „Weitere Informationen“, dann „Trotzdem ausführen“."),action("Skript herunterladen",async()=>download()));
+  return[el("h2","","Live aus dem Spiel"),box];
+}
+function advice(){
+  const c=counter(),best=pickBest(c),no=forbidden(),l=live();
+  const bans=[...new Set((d.data.ideas||[]).flatMap(p=>p.champs.map(x=>find(x.n))).filter(x=>x&&!no.has(x.id)&&!(l&&l.gone.has(x.id))))].slice(0,5);
+  const why=best.k===c.k?c.why:"Passt am besten zu dem, was ihr schon gewählt habt.";
+  const card=compCard(best,"Unser Rat: "+best.n,why+(bans.length?" Bannt: "+bans.map(x=>x.name).join(", ")+".":""),true);
+  if(bans.length)card.appendChild(action("Banns vorschlagen",()=>put(bans.map((x,i)=>["ban",i,x]))));
+  const out=[el("h2","","Was ihr tun solltet"),card,el("h2","","Zufall")];
+  const rnd=el("div","comp");
+  rnd.append(el("p","","Passende Champions je Rolle. Einen antippen würfelt nur den neu. Blauer oder roter Rand: spielt ihr selbst."),five(dice,i=>{roll(i);redraw()}),
+    action(dice.some(Boolean)?"🎲 Alle neu":"🎲 Würfeln",async()=>{dice=[null,null,null,null,null];for(let i=0;i<5;i++)roll(i);redraw()}));
+  if(dice.some(Boolean))rnd.appendChild(action("Als Picks vorschlagen",()=>put(dice.map((x,i)=>["pick",i,x]))));
+  out.push(rnd,el("h2","","Andere Comps"));
+  const tabs=el("div","chips");
+  COMPS.filter(k=>k!==best).forEach(k=>{const b=btn("act",()=>{comp=comp===k.k?"":k.k;redraw()});b.textContent=k.n;tabs.appendChild(b)});
+  out.push(tabs);
+  const chosen=COMPS.find(k=>k.k===comp&&k!==best);if(chosen)out.push(compCard(chosen,chosen.n,chosen.why));
+  return out;
+}
 function draw(){
   const state=JSON.stringify([d,sel]);if(state===last)return;last=state;
   const typing=document.activeElement&&document.activeElement.id==="search",scroll=app.querySelector(".grid")?.scrollTop||0,y=scrollY;
@@ -145,9 +315,9 @@ function draw(){
   const forb=(d.data.forbidden||[]).filter(p=>p.champs.length);
   const rule=el("div","forbid");rule.append(el("h2","","Bannverbot: diese dürft ihr nicht bannen"),el("div","",forb.length?forb.map(p=>p.n+": "+p.champs.join(", ")).join(" · "):"keines"));
   const parts=[...(lobby?[whoBar()]:[]),el("h1","",d.data.name||"Draft"),el("p","sub","Jeder im Team kann vorschlagen und abstimmen. Platz antippen, dann Champion antippen. Noch mal antippen nimmt deine Stimme zurück."),
-    rule,el("h2","","Banns"),bans,el("h2","","Picks"),picks,picker()];
+    rule,...liveBox(),el("h2","","Banns"),bans,el("h2","","Picks"),picks,picker()];
 
-  parts.push(el("h2","","Euer Team"),info());
+  parts.push(...advice(),el("h2","","Euer Team"),info(),...liveOffer());
   app.replaceChildren(...parts);
   const g=app.querySelector(".grid");g.scrollTop=scroll;
   if(typing){const s=document.getElementById("search");s.focus();s.setSelectionRange(s.value.length,s.value.length)}
@@ -228,7 +398,7 @@ async function lobbyStep(){
   try{
     const get=async u=>(await fetch("https://ddragon.leagueoflegends.com"+u)).json();
     ver=(await get("/api/versions.json"))[0];
-    champs=Object.values((await get("/cdn/"+ver+"/data/en_US/champion.json")).data).map(c=>({id:c.id,name:c.name})).sort((a,b)=>a.name.localeCompare(b.name));
+    champs=Object.values((await get("/cdn/"+ver+"/data/en_US/champion.json")).data).map(c=>({id:c.id,key:+c.key,name:c.name,tags:c.tags})).sort((a,b)=>a.name.localeCompare(b.name));
     champs.forEach(c=>{byKey[norm(c.name)]=c;byKey[norm(c.id)]=c});
   }catch(e){return say("Die Champion-Liste lädt nicht. Seite neu laden.")}
   if(lobby){
