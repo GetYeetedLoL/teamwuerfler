@@ -7503,6 +7503,12 @@ dialog.gl::backdrop{background:#070b16}
 .sz .hk-knopf.scharf{background:var(--g2);color:#140c05}.hk-knopf.scharf small{color:#140c05}.sz .hk-knopf.aus{filter:saturate(.5)}
 .sz-haken .sz-ansage{top:66px;pointer-events:none}
 @media(max-width:760px){.sz-haken{height:min(74vh,620px)}.hk-tafel>div{font-size:14px;padding:6px 10px}}
+.hk-liste{width:100%;max-width:820px;margin-top:10px;display:grid;gap:12px}.sz .hk-liste h3{margin:0;font-size:30px}
+.hk-liste table{width:100%;border-collapse:collapse;font:600 17px/1.2 'Segoe UI',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.hk-liste th{padding:0 10px 8px;font-size:14px;font-weight:600;color:#aab4cc;text-align:right;letter-spacing:0;text-transform:none;border-bottom:2px solid var(--g)}.hk-liste td{padding:9px 10px;text-align:right;border-bottom:1px solid rgba(255,255,255,.1)}
+.hk-liste .n{text-align:left;width:46%}.hk-liste td.n>div{display:flex;align-items:center;gap:12px;min-width:0}.hk-liste td.n span{overflow-wrap:break-word}.hk-liste .p,.hk-liste th:first-child{text-align:left;width:52px}
+.hk-liste td.p,.hk-liste td.s{font:700 24px/1 var(--hd);color:var(--g2)}.hk-liste .eins td{background:#123a8c}.hk-liste .eins td.n{font-size:20px}.hk-liste .ich td{border-bottom:2px solid var(--g2)}
+@container sz (max-width:560px){.hk-liste table{font-size:15px}.hk-liste th,.hk-liste td{padding-inline:5px}.hk-liste th{font-size:12px}.hk-liste th:nth-child(5),.hk-liste td:nth-child(5){display:none}.hk-liste .p,.hk-liste th:first-child{width:38px}.hk-liste td.n>div{gap:8px}.hk-liste td.n .face,.hk-liste td.n>div>:first-child:not(:last-child){width:32px;height:32px;min-width:32px;font-size:14px}.hk-liste .eins td.n{font-size:16px}.hk-liste .n{width:auto}.hk-liste th{letter-spacing:-.01em}.hk-liste td.p,.hk-liste td.s{font-size:20px}}
 
 /* ===== v29: Memes auf der Siegerehrung ===== */
 .gl-meme{position:absolute;inset:0;z-index:20;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:clamp(10px,3vh,34px);background:#000;overflow:hidden;cursor:pointer;transition:opacity .6s ease-out}
@@ -12727,36 +12733,55 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
   const kl=(x,a,b)=>Math.min(b,Math.max(a,x)),feld=(t,x,z)=>({x:kl(x,-8.8,8.8),z:t?kl(z,-9,-2.55):kl(z,2.55,9)});
   /* zwei Reihen laufen gegeneinander durch den Fluss, mit Luecken zum Durchzielen */
   const minions=(seed,t)=>{if(t>DECKUNG)return[];const z=SZ.saat(seed),o=[z()*24,z()*24],l=[];for(let r=0;r<2;r++)for(let i=0;i<6;i++)if(i!==(r?4:2)){let x=(i*4+o[r]+(r?-1:1)*1.5*t)%24;if(x<0)x+=24;l.push({x:x-12,z:r?-.95:.95,rot:r})}return l};
+  /* gehakte Minions sind fuer die Runde weg: am Haken haengen sie noch, danach stehen sie weit ausserhalb des Bilds */
+  const fort=(h,ms)=>{h.weg.forEach(i=>{if(ms[i]){ms[i].weg=true;ms[i].x=0;ms[i].z=-400}});h.faeuste.forEach(f=>{const m=f.mini!==undefined&&ms[f.mini];if(m&&f.v){m.x=f.x0+f.dx*f.s;m.z=f.z0+f.dz*f.s}});return ms};
   const mannschaft=(r,t)=>r.spieler.filter(p=>r.st.team[p.id]===t).map(p=>p.name);
   let H=null;SZ.hakenAus=()=>{if(!H)return;H.aus=true;cancelAnimationFrame(H.raf);H.api?.zu();H=null};
 
-  SZ.spiele.haken={titel:"Hook-Duell",kurz:"Alle sind Blitzcrank. Haken werfen, ausweichen, hinter Minions stehen. Wer zuerst drei Haken trifft, gewinnt.",art:"Blitzcrank",min:2,max:4,solo:true,zeit:"3 Min",
-    start:r=>{const team={};r.spieler.forEach((p,i)=>team[p.id]=i%2);if(r.solo)team.bot=1;return{n:1,ph:"warte",seed:SZ.id(),id:SZ.id(),team,da:{},stand:[0,0],hit:null,pkt:Object.fromEntries(r.spieler.map(p=>[p.id,0]))}},
+  SZ.spiele.haken={titel:"Hook-Duell",kurz:"Alle sind Blitzcrank. Haken werfen, ausweichen, hinter Minions stehen. Gehookte Minions sind weg, die Deckung wird also immer dünner. Wer zuerst drei Haken trifft, gewinnt.",art:"Blitzcrank",min:2,max:4,solo:true,zeit:"3 Min",
+    start:r=>{const team={};r.spieler.forEach((p,i)=>team[p.id]=i%2);if(r.solo)team.bot=1;return{n:1,ph:"warte",seed:SZ.id(),id:SZ.id(),team,da:{},stand:[0,0],hit:null,h:{},pkt:Object.fromEntries(r.spieler.map(p=>[p.id,0]))}},
     rein(r,id){const s=r.st;if(!s||r.phase!=="spiel"||s.team[id]!==undefined)return;const n=[0,1].map(t=>r.spieler.filter(p=>s.team[p.id]===t).length);s.team[id]=n[0]<=n[1]?0:1;s.pkt[id]=s.stand[s.team[id]]},
     raus(r,id){const s=r.st;if(!s||r.phase!=="spiel"||s.ph==="aus")return;delete s.team[id];if(!r.solo&&[0,1].some(t=>!r.spieler.some(p=>s.team[p.id]===t))){s.ph="aus";s.allein=true}},
     zug(r,id,a){const s=r.st;if(!s||a.n!==s.n)return false;
       if(a.k==="da"&&s.ph==="warte"&&!s.da[id]){s.da[id]=1;return true}
-      if(a.k==="hit"&&s.ph==="los"&&s.team[a.von]!==undefined){const wer=r.solo&&a.wer==="bot"?"bot":id;if(s.team[a.von]===s.team[wer])return false;s.hit={von:a.von,wer};s.stand[s.team[a.von]]++;r.spieler.forEach(p=>s.pkt[p.id]=s.stand[s.team[p.id]]||0);s.ph="zeig";return true}return false},
+      if(a.k==="hit"&&s.ph==="los"&&s.team[a.von]!==undefined){const wer=r.solo&&a.wer==="bot"?"bot":id;if(s.team[a.von]===s.team[wer])return false;s.hit={von:a.von,wer};s.stand[s.team[a.von]]++;s.h[a.von]=(s.h[a.von]||0)+1;r.spieler.forEach(p=>s.pkt[p.id]=s.stand[s.team[p.id]]||0);s.ph="zeig";return true}return false},
     takt(r,t){const s=r.st,k=s.id+s.n+s.ph;if(r.seitN!==k){r.seit=t;r.seitN=k}const d=t-r.seit;
       if(s.ph==="warte"&&(r.spieler.every(p=>s.da[p.id])||d>16000)){s.ph="los";return true}
       if(s.ph==="los"&&d>90000){s.hit=null;s.ph="zeig";return true}
-      if(s.ph==="zeig"&&d>3300){if(Math.max(...s.stand)>=ZUERST){s.ph="aus";if(r.solo){const g=s.stand[0]>s.stand[1],q=g?SZ.lies("hakenlauf",0)+1:0;SZ.merke("hakenlauf",q);SZ.merke("haken",Math.max(SZ.lies("haken",0),q))}}else{s.n++;s.seed=SZ.id();s.hit=null;s.ph="los"}return true}return false},
+      if(s.ph==="zeig"&&d>3300){if(Math.max(...s.stand)>=ZUERST){s.ph="aus";if(!r.solo)SZ.hakenEintrag(r);if(r.solo){const g=s.stand[0]>s.stand[1],q=g?SZ.lies("hakenlauf",0)+1:0;SZ.merke("hakenlauf",q);SZ.merke("haken",Math.max(SZ.lies("haken",0),q))}}else{s.n++;s.seed=SZ.id();s.hit=null;s.ph="los"}return true}return false},
     schluessel:r=>r.st.ph+r.st.n+r.st.id+r.spieler.map(p=>p.id).join(),
-    neben(){},stopp(){SZ.hakenAus()},
+    neben(){},stopp(){SZ.hakenAus()},unten(i){if(!SZ.online)return;const l=el("div","hk-liste");SZ.hakenListe(l);i.append(l)},
     taste(e){const c=e.code;if(!H||e.ctrlKey||e.metaKey)return;if(c==="KeyQ"||c==="Space"){e.preventDefault();if(!e.repeat)H.wirf()}if(c==="KeyF"||c==="KeyD"){e.preventDefault();if(!e.repeat)H.springe()}},
     funk(g){H&&H.kommt(g)},
     zeig(box,r){
       const s=r.st;
       if(s.ph==="aus"){SZ.hakenAus();const g=s.stand[0]===s.stand[1]?-1:s.stand[0]>s.stand[1]?0:1,e=SZ.ende(r,"");
         e.querySelector("h3").textContent=r.solo?(g===0?"Gewonnen, ":"Verloren, ")+s.stand[0]+" zu "+s.stand[1]:s.allein?"Die andere Seite ist weg":mannschaft(r,g).join(" und ")+(mannschaft(r,g).length>1?" gewinnen ":" gewinnt ")+Math.max(...s.stand)+" zu "+Math.min(...s.stand);
-        if(r.solo)e.querySelector("h3").after(el("p","",g===0?"Siege am Stück gegen den Bot: "+SZ.lies("hakenlauf",0)+". Rekord: "+SZ.lies("haken",0):"Der Bot dankt für die Mitarbeit."));box.replaceChildren(e);fanfare();return}
+        if(r.solo)e.querySelector("h3").after(el("p","",g===0?"Siege am Stück gegen den Bot: "+SZ.lies("hakenlauf",0)+". Rekord: "+SZ.lies("haken",0):"Der Bot dankt für die Mitarbeit."));box.replaceChildren(e);if(SZ.online&&!r.solo){const l=el("div","hk-liste");SZ.hakenListe(l,1600);box.append(l)}fanfare();return}
       const h=buehne(box,r);if(h.feld.parentNode!==box)box.replaceChildren(h.feld);h.runde(r);
     }
   };
 
+  /* ---- Bestenliste: nur Spiele gegen echte Leute, die bis drei Haken gingen. Der Raum-Chef traegt ein, gerechnet wird beim Anzeigen ---- */
+  const eigene=[];
+  SZ.hakenEintrag=async r=>{const s=r.st,g=s.stand[0]>s.stand[1]?0:1;if(!window.ONLINE?.zu)return;
+    const o={s:s.id,t:Date.now(),l:r.spieler.filter(p=>s.team[p.id]!==undefined).map(p=>({n:p.name,w:s.team[p.id]===g?1:0,h:s.h[p.id]||0}))};if(!o.l.some(p=>p.w)||o.l.every(p=>p.w))return;eigene.push(o);
+    const d=await ONLINE.zu(o);for(let i=0;i<3;i++)try{await ONLINE.rpc("hook_put",{spiel:s.id,data:d});return}catch(e){await new Promise(o=>setTimeout(o,1500*(i+1)))}console.warn("Hook-Duell: Ergebnis nicht gespeichert")};
+  SZ.hakenRang=L=>{const m=new Map();L.forEach(o=>new Set(o.l.map(p=>p.n)).size===o.l.length&&o.l.forEach(p=>{const e=m.get(p.n)||{n:p.n,s:0,v:0,h:0,lauf:0,best:0};if(p.w){e.s++;e.best=Math.max(e.best,++e.lauf)}else{e.v++;e.lauf=0}e.h+=p.h;m.set(p.n,e)}));
+    return[...m.values()].sort((a,b)=>b.s-a.s||a.v-b.v||b.h-a.h||a.n.localeCompare(b.n,"de"))};
+  SZ.hakenListe=async(ziel,spaeter=0)=>{
+    ziel.replaceChildren(el("h3","","Bestenliste"),el("p","sz-leise","Wird geladen …"));if(spaeter)await new Promise(o=>setTimeout(o,spaeter));let L=[];
+    try{const zeilen=await ONLINE.rpc("hook_liste",{})||[];L=(await Promise.all(zeilen.map(d=>ONLINE.uncast({d}).catch(()=>null)))).filter(o=>o&&Array.isArray(o.l))}
+    catch(e){const b=btn("small","Nochmal laden",()=>SZ.hakenListe(ziel));ziel.replaceChildren(el("h3","","Bestenliste"),el("p","sz-leise","Die Liste konnte nicht geladen werden."),b);return}
+    eigene.forEach(o=>L.some(x=>x.s===o.s)||L.push(o));const R=SZ.hakenRang(L),ich=localStorage.getItem("gy-me");
+    if(!R.length){ziel.replaceChildren(el("h3","","Bestenliste"),el("p","sz-leise","Noch hat niemand ein Duell zu Ende gespielt. Das erste gewonnene steht dann hier ganz oben."));return}
+    const t=el("table"),kopf=el("tr");["Platz","Name","Siege","Niederlagen","Haken","Beste Serie"].forEach((x,i)=>{const h=el("th",i===1?"n":"",x);h.scope="col";kopf.append(h)});const th=el("thead"),tb=el("tbody");th.append(kopf);
+    let platz=0;R.forEach((e,i)=>{const v=R[i-1];if(!v||v.s!==e.s||v.v!==e.v||v.h!==e.h)platz=i+1;const z=el("tr",(platz===1?"eins":"")+(e.n===ich?" ich":"")),q=SZ.person(e.n),n=el("td","n"),w=el("div");if(q)w.append(face(q));w.append(el("span","",e.n));n.append(w);z.append(el("td","p",String(platz)),n,el("td","s",String(e.s)),el("td","",String(e.v)),el("td","",String(e.h)),el("td","",String(e.best)));tb.append(z)});
+    t.append(th,tb);ziel.replaceChildren(el("h3","","Bestenliste"),t,el("p","sz-leise","Es zählen nur Duelle gegen echte Leute, die zu Ende gespielt wurden."))};
+
   function buehne(box,r){
     const wer=r.id+r.st.id+r.spieler.map(p=>p.id).join();if(H&&H.wer===wer&&!H.aus)return H;SZ.hakenAus();
-    const s=r.st,me=SZ.dev,mt=s.team[me]??0,h=H={wer,feld:el("div","sz-arena sz-haken"),L:new Map(),faeuste:[],n:0,ph:"",maus:null,scharf:false,cd:0,flash:true,t0:0},
+    const s=r.st,me=SZ.dev,mt=s.team[me]??0,h=H={wer,feld:el("div","sz-arena sz-haken"),L:new Map(),faeuste:[],weg:new Set(),n:0,ph:"",maus:null,scharf:false,cd:0,flash:true,t0:0},
       alle=[...r.spieler.map(p=>({...SZ.kluft3D.figur(p),t:s.team[p.id]??0})),...(r.solo?[{id:"bot",name:"Bot",foto:"",t:1}]:[])];
     alle.forEach((p,i)=>{const k=alle.filter(x=>x.t===p.t),j=k.indexOf(p),x=k.length>1?(j?3.6:-3.6):0;h.L.set(p.id,{...p,x0:x,z0:p.t?-6:6,x,z:p.t?-6:6,sx:x,sz:p.t?-6:6,tx:x,tz:p.t?-6:6,dreh:p.t?0:Math.PI,starr:0})});
     const tafel=el("div","hk-tafel"),name=t=>alle.filter(p=>p.t===t).map(p=>p.name).join(" und ");h.zahl=[el("b","","0"),el("b","","0")];[mt,1-mt].forEach((t,i)=>{const d=el("div",i?"feind":"wir");d.append(el("span","",name(t)),h.zahl[t]);tafel.append(d)});
@@ -12773,9 +12798,13 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     const blink=(p,x,z)=>{const d=Math.hypot(x-p.x,z-p.z)||1,k=Math.min(1,BLINK/d),f=feld(p.t,p.x+(x-p.x)*k,p.z+(z-p.z)*k);h.api?.blitz(p.x,p.z,f.x,f.z);p.x=p.sx=p.tx=f.x;p.z=p.sz=p.tz=f.z;SZ.klang("flash",.7)||SZ.ton(980,.12,.12)};
     h.wirf=z=>{const p=ich();z=z||h.maus;if(!h.lebt||!p||!z||performance.now()<h.cd)return;h.cd=performance.now()+PAUSE*1000;h.scharf=false;h.kH.classList.remove("scharf");werfen(p,z.x,z.z);SZ.funk({k:"h",n:h.n,x:p.x,z:p.z,a:z.x,b:z.z,i:Math.random()})};
     h.springe=vor=>{const p=ich();if(!h.lebt||!h.flash||!p)return;const z=!vor&&h.maus||{x:p.x+(Math.hypot(p.tx-p.x,p.tz-p.z)>.3?p.tx-p.x:p.x>0?-4:4)*9,z:p.z+(p.tz-p.z)*9};h.flash=false;blink(p,z.x,z.z);SZ.funk({k:"f",n:h.n,a:z.x,b:z.z,x:p.x,z:p.z})};
-    h.kommt=g=>{const p=h.L.get(g.id);if(!p||g.n!==h.n||h.ph!=="los")return;const zahl=[g.x,g.z,g.a,g.b].every(Number.isFinite);if(!zahl)return;
+    h.kommt=g=>{const p=h.L.get(g.id);if(!p||g.n!==h.n||h.ph!=="los")return;
+      if(g.k==="x"){if(!Array.isArray(g.l))return;const l=g.l.filter(i=>Number.isInteger(i)&&i>=0&&i<10),neu=l.at(-1),f=h.faeuste.find(f=>f.von===g.id&&!f.halt&&f.mini===undefined);l.forEach(i=>{if(!h.weg.has(i)){if(i===neu&&f)pflueck(f,i);else h.weg.add(i)}});return}
+      const zahl=[g.x,g.z,g.a,g.b].every(Number.isFinite);if(!zahl)return;
       if(g.k==="f"){const f=feld(p.t,g.x,g.z);h.api?.blitz(p.x,p.z,f.x,f.z);p.x=p.sx=p.tx=f.x;p.z=p.sz=p.tz=f.z;SZ.klang("flash",.5)||SZ.ton(980,.12,.08);return}
       const f=feld(p.t,g.x,g.z);p.x=f.x;p.z=f.z;if(g.k==="m")lauf(p,g.a,g.b);if(g.k==="h")werfen(p,g.a,g.b)};
+    /* welcher Minion weg ist, sagt das Geraet des Werfers, sonst staende bei jedem eine andere Reihe. Immer die ganze Liste, falls eine Nachricht verloren ging */
+    const pflueck=(f,i)=>{h.weg.add(i);f.mini=i;f.rueck=true;if(h.weg.size===10&&!h.ohne){h.ohne=true;h.info.textContent="Alle Minions weggehookt. Keine Deckung mehr!";setTimeout(()=>H===h&&h.ph==="los"&&(h.info.textContent=""),2200)}};
     const zeiger=e=>{if(!h.api)return null;const q=h.api.punkt(e.clientX,e.clientY);if(q)h.maus=q;return q};let druck=false;
     const geh=(q,zeig)=>{const p=ich();if(!q||!p||!h.lebt)return;lauf(p,q.x,q.z);if(zeig)h.api.klick(p.tx,p.tz);sage()};
     h.feld.oncontextmenu=e=>e.preventDefault();
@@ -12793,16 +12822,17 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     const getroffen=(f,p)=>{if(h.fertig)return;h.fertig=true;h.lebt=false;SZ.zug({k:"hit",n:h.n,von:f.von,wer:p.id})};
     let letzt=0;
     const bild=()=>{if(H!==h||h.aus)return;h.raf=requestAnimationFrame(bild);if(!h.feld.isConnected){h.fern=(h.fern||0)+1;if(h.fern>120)SZ.hakenAus();return}h.fern=0;const t=performance.now(),dt=Math.min(.05,(t-letzt)/1000||0);letzt=t;if(!h.api)return;
-      const laeuft=h.ph==="los"&&h.t0&&t>=h.t0,zt=laeuft?(t-h.t0)/1000:0,ms=minions(h.seed||"x",zt);h.api.minions(ms);if(laeuft&&r.solo&&!h.fertig)botDenkt(t);
+      const laeuft=h.ph==="los"&&h.t0&&t>=h.t0,zt=laeuft?(t-h.t0)/1000:0,ms=fort(h,minions(h.seed||"x",zt));h.api.minions(ms);if(laeuft&&r.solo&&!h.fertig)botDenkt(t);
       h.L.forEach(p=>{const dx=p.tx-p.x,dz=p.tz-p.z,l=Math.hypot(dx,dz),geht=laeuft&&!h.zieht&&l>.04&&t>p.starr;if(geht){const w=Math.min(l,TEMPO*dt);p.x+=dx/l*w;p.z+=dz/l*w;p.dreh=Math.atan2(dx,dz)}const k=Math.min(1,dt*18);p.sx+=(p.x-p.sx)*k;p.sz+=(p.z-p.sz)*k;h.api.held(p.id,p.sx,p.sz,p.dreh,h.zieht||h.ph==="zeig"?null:geht?"run":"idle")});
       for(const f of[...h.faeuste]){if(t<f.ab)continue;const p=h.L.get(f.von);if(!f.v)f.v=h.api.faust();
         if(!f.halt)f.s+=(f.rueck?-1.5:1)*FLUG*dt;const x=f.x0+f.dx*f.s,z=f.z0+f.dz*f.s;
         if(!f.rueck&&!f.halt){
-          if(ms.some(m=>Math.hypot(m.x-x,m.z-z)<R_F+R_M)){f.rueck=true;h.api.treffer(x,z,"#cfe0ff",.45);SZ.klang("minion",.5)}
+          const mi=ms.findIndex(m=>!m.weg&&Math.hypot(m.x-x,m.z-z)<R_F+R_M);
+          if(mi>=0){f.rueck=true;if(f.von===me||f.von==="bot"){pflueck(f,mi);if(f.von===me)SZ.funk({k:"x",n:h.n,l:[...h.weg]})}h.api.treffer(x,z,"#cfe0ff",.45);SZ.klang("minion",.5)}
           else if(f.s>=WEITE)f.rueck=true;
           else if(h.lebt)for(const o of h.L.values())if(o.t!==f.t&&(o.id===me||o.id==="bot")&&Math.hypot(o.x-x,o.z-z)<R_F+R_H){f.halt=true;f.hat=o.id;getroffen(f,o);break}}
         if(h.zieht&&h.zieht.f===f){const o=h.zieht.o;f.s=Math.max(1.1,f.s-FLUG*.9*dt);o.x=o.sx=f.x0+f.dx*f.s;o.z=o.sz=f.z0+f.dz*f.s;o.dreh=Math.atan2(-f.dx,-f.dz)}
-        if(f.rueck&&f.s<=.6||f.halt&&f.s<=1.1&&h.zieht){f.v.weg();h.faeuste.splice(h.faeuste.indexOf(f),1);continue}
+        if(f.rueck&&f.s<=.6||f.halt&&f.s<=1.1&&h.zieht){if(f.mini!==undefined){h.api.treffer(x,z,"#ffd36b",.6);SZ.klang("minion",.6)}f.v.weg();h.faeuste.splice(h.faeuste.indexOf(f),1);continue}
         f.v.set(p?p.sx:f.x0,p?p.sz:f.z0,x,z)}
       const p=ich(),rest=Math.max(0,h.cd-t);h.kH.classList.toggle("aus",rest>0||!h.lebt);h.kH.lastChild.style.transform="scaleY("+rest/(PAUSE*1000)+")";h.kF.classList.toggle("aus",!h.flash||!h.lebt);h.kF.lastChild.style.transform="scaleY("+(h.flash?0:1)+")";
       if(p&&h.maus&&h.lebt&&!rest&&(h.scharf||matchMedia("(hover:hover)").matches)){const l=Math.hypot(h.maus.x-p.sx,h.maus.z-p.sz)||1;h.api.ziel(p.sx,p.sz,p.sx+(h.maus.x-p.sx)/l*WEITE,p.sz+(h.maus.z-p.sz)/l*WEITE)}else h.api.ziel(null);
@@ -12810,7 +12840,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     };
     h.runde=async r=>{const s=r.st;h.zahl.forEach((z,i)=>z.textContent=s.stand[i]);
       if(s.ph==="warte"){h.info.textContent="Blitzcrank wird aufgezogen …";h.n=s.n;await h.bereit;if(H===h)SZ.zug({k:"da",n:s.n});return}
-      if(s.ph==="los"){if(h.ph==="los"&&h.n===s.n)return;h.n=s.n;h.ph="los";h.seed=s.seed;h.lebt=h.fertig=false;h.zieht=null;h.ohne=false;h.flash=true;h.cd=0;h.t0=0;h.faeuste.forEach(f=>f.v?.weg());h.faeuste=[];
+      if(s.ph==="los"){if(h.ph==="los"&&h.n===s.n)return;h.n=s.n;h.ph="los";h.seed=s.seed;h.lebt=h.fertig=false;h.zieht=null;h.ohne=false;h.flash=true;h.cd=0;h.t0=0;h.faeuste.forEach(f=>f.v?.weg());h.faeuste=[];h.weg=new Set();
         h.L.forEach(p=>{p.x=p.sx=p.tx=p.x0;p.z=p.sz=p.tz=p.z0;p.dreh=p.t?0:Math.PI;p.starr=0});await h.bereit;if(H!==h||h.n!==s.n)return;h.api?.frei();h.feld.scrollIntoView({block:"nearest"});
         for(const c of["3","2","1"]){h.info.textContent=c;h.info.className="sz-ansage gross";SZ.ton(440,.07);await new Promise(o=>setTimeout(o,560));if(H!==h||h.n!==s.n||h.ph!=="los")return}
         h.info.textContent="";h.info.className="sz-ansage";h.t0=performance.now();bot.wurf=h.t0+1500+Math.random()*1200;bot.geh=0;h.lebt=true;SZ.ton(880,.16);return}
@@ -12935,7 +12965,7 @@ function gaesteAufnehmen(){const l=st.players.filter(p=>p.guest&&p.riot&&p.playe
   const sv=showView;showView=function(n){sv(n);box.hidden=n!=="games";if(n==="games"){SZ.klangBereit();if(SZ.hallo)SZ.hallo()}else SZ.diveTon&&SZ.diveTon(false)};
   const nav=document.querySelector(".top .nav"),kn=el("button","","Spiele");kn.type="button";kn.dataset.view="games";kn.onclick=()=>showView("games");nav.insertBefore(kn,nav.querySelector('[data-view="shame"]'));
   let allein="",stand="",meldung="",bis=0;
-  const SOLO={dle:["Playerdle","Wer von uns wird gesucht? Fünf Werte, jeden Tag andere.","Ryze",SZ.playerdle],karte:["Wer ist das?","Zwölf Platten, dahinter einer von uns. Dreh um, bis du weißt, wer.","Zoe",SZ.karte]};
+  const SOLO={dle:["Playerdle","Wer von uns wird gesucht? Fünf Werte, jeden Tag andere.","Ryze",SZ.playerdle],karte:["Wer ist das?","Zwölf Platten, dahinter einer von uns. Dreh um, bis du weißt, wer.","Zoe",SZ.karte],hakenliste:["Hook-Duell","","",b=>{const l=el("div","hk-liste");b.append(l);SZ.hakenListe(l)}]};
   const ORDNUNG=["code","quiz","wer","haken","dle","tauch","karte","smite","mehr","vier"];
   const kopf=(titel,zurueck,...mehr)=>{const h=el("div","sz-kopf");h.append(btn("small","Zurück",zurueck),el("h2","",titel),...mehr);return h};
   const rekord=k=>{if(k==="dle"){const d=SZ.lies("dle",null);return d&&d.tag===SZ.heute()?d.tipps.includes(d.ziel)?"Heute gelöst in "+d.tipps.length:"Heute angefangen":"Heute noch offen"}const v=SZ.lies(k,0);return v?"Rekord "+(k==="tauch"?v+" Punkte":v):""};
@@ -12950,6 +12980,7 @@ function gaesteAufnehmen(){const l=st.players.filter(p=>p.guest&&p.riot&&p.playe
       c.style.setProperty("--i",ORDNUNG.indexOf(k));c.style.setProperty("--art",'url("'+splashOf(s?s[2]:d.art)+'")');t.append(el("h3","",s?s[0]:d.titel),el("p","",s?s[1]:d.kurz));if(re)t.append(el("small","",re));
       if(s)w.append(btn("small primary","Spielen",()=>{allein=k;male(true)}));
       else{if(d.solo)w.append(btn("small"+(SZ.online?"":" primary"),k==="code"?"Allein ausprobieren":"Allein",()=>SZ.oeffne(k,true)));if(SZ.online)w.append(btn("small primary",k==="code"?"Raum öffnen":"Gegen andere",()=>SZ.oeffne(k)));else if(!d.solo)w.append(el("small","","Geht nur auf der Online-Seite"))}
+      if(k==="haken"&&SZ.online)w.append(btn("small","Bestenliste",()=>{allein="hakenliste";male(true)}));
       t.append(w);c.append(t);g.append(c)});
     h.append(g);
     const da=SZ.da();if(SZ.online){const p=el("p","sz-da");p.append(da.length?"Gerade auch hier: "+[...new Set(da.map(x=>x.name))].join(", "):"Gerade ist sonst niemand in diesem Tab. Wenn du einen Raum öffnest, bekommen alle auf der Seite eine Einladung.");h.append(p)}
@@ -12962,7 +12993,7 @@ function gaesteAufnehmen(){const l=st.players.filter(p=>p.guest&&p.riot&&p.playe
     if(r.info)i.append(el("p","sz-meldung",r.info));
     if(!r.spieler.some(p=>p.id===SZ.dev)){i.append(el("p","sz-gross2","Trete bei …"));return i}
     if(d.lobby)d.lobby(i,r);else{const l=el("div","sz-leute");r.spieler.forEach(p=>{const q=SZ.person(p.name),s=el("div","sz-person");if(q)s.append(face(q));s.append(el("span","",p.name+(p.id===r.host?" (Raum)":"")));l.append(s)});i.append(l)}
-    const los=btn("small primary sz-los","Starten",()=>{los.disabled=true;setTimeout(()=>los.disabled=false,2500);SZ.zug({k:"start"})});los.disabled=!!fehlt;i.append(los);if(fehlt)i.append(el("p","sz-leise",fehlt+" Alle auf der Seite haben eine Einladung bekommen."));return i;
+    const los=btn("small primary sz-los","Starten",()=>{los.disabled=true;setTimeout(()=>los.disabled=false,2500);SZ.zug({k:"start"})});los.disabled=!!fehlt;i.append(los);if(fehlt)i.append(el("p","sz-leise",fehlt+" Alle auf der Seite haben eine Einladung bekommen."));if(d.unten)d.unten(i,r);return i;
   }
   function male(alles){
     if(view.name!=="games")return;const r=SZ.raum();
@@ -13008,16 +13039,20 @@ const MEMES={
         return(dmg||trag)&&{p:(dmg?1:0)+(trag?1.2:0),o,s:K.spiel(o,trag?o.n+" trägt das ganze Team.":o.n+" macht den meisten Schaden.",Math.round(o.x.dmg||0).toLocaleString("de-DE")+" Schaden"+(dmg?", mehr als jeder andere im Spiel.":" und die beste Leistung im Team."),"gold")}}).filter(Boolean)}
   },
   liste:()=>(st.memes&&st.memes.liste)||[],
-  /* genau ein Meme pro Siegerehrung, seltene Anlaesse zuerst, nie zweimal hintereinander dasselbe */
-  waehle(K,nur){
+  /* zwei Memes pro Siegerehrung (bei vielen Spielen drei), eins davon immer ein Video. Seltene Anlaesse zuerst, moeglichst nicht dieselben wie beim letzten Mal */
+  waehle(K,nur,anzahl=2){
     const alle=[];
     MEMES.liste().forEach(e=>{const r=MEMES.R[e.id];if(!r||e.aus&&!nur||nur&&e.id!==nur)return;
       try{const l=r.finde({...K,wen:e.wer||[]}).sort((a,b)=>b.p-a.p);if(l[0])alle.push({...l[0],id:e.id,typ:e.typ,gif:e.gif,w:r.w})}catch(err){console.error(err)}});
-    let letzte="";try{letzte=localStorage.getItem("gy-meme")||""}catch(e){}
-    const frei=alle.filter(x=>x.id!==letzte),l=frei.length?frei:alle;if(!l.length)return null;
-    let z=Math.random()*l.reduce((s,x)=>s+x.w,0);const x=l.find(x=>(z-=x.w)<=0)||l[0];
-    if(!nur)try{localStorage.setItem("gy-meme",x.id)}catch(e){}
-    return{...x,s:{...x.s,meme:{id:x.id,typ:x.typ,...(x.gif?{gif:1}:{})}}}},
+    let letzte=[];try{letzte=(localStorage.getItem("gy-meme")||"").split(",")}catch(e){}
+    const aus=[],video=x=>/^video/.test(x.typ)&&!x.gif,wer=x=>[x.s.a.n,x.s.b&&x.s.b.n].filter(Boolean),neu=x=>!aus.some(y=>y.id===x.id);
+    const zieh=f=>{const da=alle.filter(x=>neu(x)&&f(x));if(!da.length)return;
+      /* lieber etwas Neues und jemand anderen, aber wenn es nichts anderes gibt, dann eben doch */
+      const gut=[x=>!letzte.includes(x.id)&&!aus.some(y=>wer(y).some(n=>wer(x).includes(n))),x=>!letzte.includes(x.id),x=>true].map(g=>da.filter(g)).find(l=>l.length);
+      let z=Math.random()*gut.reduce((s,x)=>s+x.w,0);aus.push(gut.find(x=>(z-=x.w)<=0)||gut[0])};
+    if(nur)zieh(()=>true);else{zieh(video);while(aus.length<anzahl){const n=aus.length;zieh(()=>true);if(aus.length===n)break}
+      if(aus.length)try{localStorage.setItem("gy-meme",aus.map(x=>x.id).join())}catch(e){}}
+    return shuffle(aus.map(x=>({...x,s:{...x.s,meme:{id:x.id,typ:x.typ,...(x.gif?{gif:1}:{})}}})))},
   bytes:new Map(),urls:new Map(),
   roh(id){const v=st.memes?st.memes.at:0,k=id+v;if(!MEMES.bytes.has(k))MEMES.bytes.set(k,ONLINE.memeGet(id,v).catch(e=>{MEMES.bytes.delete(k);throw e}));return MEMES.bytes.get(k)},
   hol(m){const k=m.id+(st.memes?st.memes.at:0);if(!MEMES.urls.has(k))MEMES.urls.set(k,MEMES.roh(m.id).then(b=>URL.createObjectURL(new Blob([b],{type:m.typ}))).catch(e=>{MEMES.urls.delete(k);throw e}));return MEMES.urls.get(k)},
@@ -13032,7 +13067,7 @@ if(window.ONLINE&&ONLINE.admin){
   const dialog=()=>{
     const d=el("dialog","v2dlg pooldlg"),note=el("p","zwhen"),list=el("div","poollist memelist"),acts=el("div","zacts"),file=el("input");
     file.type="file";file.accept=".json,application/json";file.hidden=true;note.setAttribute("role","status");
-    const show=()=>{const L=MEMES.liste();note.textContent=L.length?L.length+" Memes geladen. Pro Siegerehrung kommt eins, das zum Abend passt.":"Noch keine Memes geladen. Die Datei heißt memes-paket.json.";
+    const show=()=>{const L=MEMES.liste();note.textContent=L.length?L.length+" Memes geladen. Pro Siegerehrung kommen mindestens zwei, die zum Abend passen, eins davon ist immer ein Video."+(L.some(e=>e.id==="sechssieben"&&!e.gif)?" Achtung: Das ist noch das alte Paket, darin ist 6/7 nur ein Standbild. Bitte memes-paket.json neu laden.":""):"Noch keine Memes geladen. Die Datei heißt memes-paket.json.";
       list.replaceChildren(...L.map(e=>{const r=MEMES.R[e.id],z=el("div"),n=el("label","memean"),c=el("input"),t=el("div");c.type="checkbox";c.checked=!e.aus;c.onchange=()=>{if(c.checked)delete e.aus;else e.aus=1;save()};n.append(c,el("b","",r.name));t.append(el("span","",r.wann));
         (e.slots||[]).forEach((s,i)=>{const l=el("label","memewer"),w=el("select");w.append(new Option("noch offen",""),...st.players.filter(p=>p.riot).map(p=>new Option(p.name,p.riot)));w.value=(e.wer||[])[i]||"";w.onchange=()=>{e.wer=e.wer||[];e.wer[i]=w.value;save()};l.append(s+" ist ",w);t.append(l)});
         z.append(n,t);return z}));acts.querySelectorAll(".memetest").forEach(b=>b.disabled=!L.length)};
@@ -13241,10 +13276,13 @@ const GALA={};
     /* ein Meme pro Siegerehrung (v29) */
     if(pool.length>3)fest.forEach(s=>{const r=s.art==="mvp"?[pod[0],"Wer holt die Krone?"]:s.gag==="grau"?[s.a.n,"Wer hat am härtesten gefeedet?"]:s.art==="spiel"?[s.a.n,"Wer hatte das stärkste Spiel?"]:null;
       if(s.raten){s.richtig=s.a.n;s.frage="Wer trägt heute die Clownsnase?"}else if(r){s.raten=vier(r[0],leuteHeute);s.richtig=r[0];s.frage=r[1]}});
-    const meme=typeof MEMES==="undefined"||!window.ONLINE?null:MEMES.waehle({games,gruppen,einzel,wer,spiel,lage,nameOf,viel:m=>modus(m)==="ARAM"?12:8,perf:(m,x)=>gamePerf(m).get(x.name).perf},nurMeme);
-    if(meme){const gleich=fest.findIndex(s=>s.art==="spiel"&&s.a.n===meme.s.a.n&&s.lage===meme.s.lage);if(gleich>=0)fest.splice(gleich,1);
+    const memes=typeof MEMES==="undefined"||!window.ONLINE?[]:MEMES.waehle({games,gruppen,einzel,wer,spiel,lage,nameOf,viel:m=>modus(m)==="ARAM"?12:8,perf:(m,x)=>gamePerf(m).get(x.name).perf},nurMeme,games.length>=5?3:2);
+    memes.forEach(meme=>{const gleich=fest.findIndex(s=>s.art==="spiel"&&s.a.n===meme.s.a.n&&s.lage===meme.s.lage);if(gleich>=0)fest.splice(gleich,1);
       for(let i=V.length;i--;)if(meme.id==="vayne"&&V[i].art==="spitze"&&V[i].met==="dmg"||meme.id==="duo"&&V[i].art==="duo"&&[meme.s.a.n,meme.s.b.n].every(n=>V[i].leute.includes(n)))V.splice(i,1);
-      fest.splice(Math.floor(z()*(fest.length-1)),0,meme.s)}
+    });
+    /* bei ein, zwei Spielen bleibt die Show kurz: dafuer faellt die Folie zum besten Spiel weg, der MVP kommt ohnehin */
+    if(memes.length>1&&games.length<=2&&fest.length>3)fest.splice(1,fest.length-3);
+    memes.forEach((m,i)=>fest.splice(Math.min(fest.length-2,i*2+(memes.length<2&&z()<.5?1:0)),0,m.s));
 
     /* Reihenfolge: immer die beste Folie, die nicht schon wieder dieselbe Person oder dieselbe Zahl bringt */
     const dran={},met={},arten={};fest.forEach(s=>s.a&&(dran[s.a.n]=(dran[s.a.n]||0)+1));
@@ -13257,6 +13295,12 @@ const GALA={};
     const fest2=[];[["orden",games.length<=2?1:games.length<=4?2:3],["top3",games.length<=2?0:1]].forEach(([a,n])=>{for(;n>0;n--){const i=ordnen.findIndex(s=>s.art===a);if(i>=0)fest2.push(ordnen.splice(i,1)[0])}});fest2.forEach((s,i)=>ordnen.splice(Math.min(ordnen.length,1+i*2),0,s));
     const erste=Math.max(0,Math.min(ordnen.length,(games.length<=2?8:games.length<=4?12:15)-1-fest.length)),vorn=ordnen.splice(0,erste);
     const mitte=fest.slice(0,-2),ende=fest.slice(-2),folien=[intro,...vorn];mitte.forEach((s,i)=>folien.splice(Math.min(folien.length,4+i*3),0,s));folien.push(...ende);
+    /* zwei Memes nie direkt hintereinander */
+    for(let i=2;i<folien.length;i++)if(folien[i].meme&&folien[i-1].meme){const j=folien.findIndex((s,k)=>k>0&&k<i-1&&!s.meme&&!(folien[k-1]||{}).meme);if(j>0)folien.splice(j,0,folien.splice(i-1,1)[0])}
+    /* Abstimmen nur zwei- bis dreimal pro Show: ein Duell, bei mehr Spielen noch eine andere Folie, und wer MVP wird. Alles andere laeuft ohne Frage durch */
+    const ohne=s=>{delete s.raten;delete s.richtig;delete s.vorab;if(s.t!=="podest")delete s.frage},frag=folien.filter(s=>s.richtig),duell=frag.find(s=>s.t==="duell"),bleibt=new Set([frag.find(s=>s.art==="mvp"),duell].filter(Boolean));
+    for(const s of[...frag.filter(s=>s.art==="orden"),...frag.filter(s=>s.art==="inter"),...frag])if(bleibt.size<(games.length<=2?2:3))bleibt.add(s);
+    frag.forEach(s=>bleibt.has(s)||ohne(s));ordnen.filter(s=>s.richtig).forEach((s,i)=>i%4&&ohne(s));
     return{datum:intro.datum,einzeln,tag,folien:[...folien,{art:"ende",t:"ende"}],vorrat:ordnen.slice(0,60),kopf:{games:games.length,kills,min:Math.round(min),mvp:pod[0]}};
   };
 }
@@ -13917,6 +13961,7 @@ const ONLINE=window.ONLINE={
   cast:(()=>{let q=Promise.resolve();return o=>{q=q.then(async()=>live.send("cast",{d:await sealText(JSON.stringify(o))})).catch(()=>{})}})(),
   /* fertig verschluesselt bereithalten, damit es beim Schliessen der Seite noch rausgeht */
   async vorab(o){const d=await sealText(JSON.stringify(o));return()=>live.send("cast",{d})},
+  zu:async o=>sealText(JSON.stringify(o)),
   async uncast(p){return JSON.parse(await openText(p.d))},
   photos:()=>photos,
   /* Memes: verschluesselt wie die Fotos; der verschluesselte Text bleibt im Browser liegen, damit er nicht jedes Mal neu geladen wird */
