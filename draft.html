@@ -12,45 +12,14 @@ h1,h2,h3{font-family:var(--head);text-transform:uppercase;font-stretch:condensed
 h1{font-size:28px;border-left:6px solid var(--side);padding-left:12px}
 h2{font-size:17px;margin:12px 0 6px;color:var(--gold)}
 .sub{color:var(--mut);margin:4px 0 0;font-size:13px}
-.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
-.slot{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.slot.on{border-color:var(--side);box-shadow:inset 0 0 0 1px var(--side)}
-.slot .top{display:block;width:100%;text-align:center}
-.slot .lbl{display:block;padding:5px 2px;font-family:var(--head);text-transform:uppercase;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slot .pic{display:block;aspect-ratio:5/4;background:#0a1826 center/cover;position:relative}
-.slot .pic.empty::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:var(--gold);opacity:.6}
-.slot .name{display:block;padding:5px 2px;font-family:var(--head);font-size:16px;min-height:33px}
-.alts{display:flex;flex-wrap:wrap;gap:4px;padding:0 5px 6px}
-.alt{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--mut)}
-.alt img{width:24px;height:24px;border-radius:6px;border:1px solid var(--line)}
-.alt.mine img{border-color:var(--side);border-width:2px}
-.picker{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
-.picker h3{font-size:18px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:999px;text-align:left}
-.chip img{width:30px;height:30px;border-radius:50%}
-.chip small{color:var(--mut);display:block;line-height:1.2}
 input{width:100%;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;max-height:300px;overflow:auto;margin-top:10px}
 .grid button{font-size:11px;color:var(--mut);overflow:hidden;white-space:nowrap}
 .grid img{width:100%;aspect-ratio:1;border-radius:8px;display:block}
 .grid button.no{opacity:.25;cursor:not-allowed}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.card b{font-family:var(--head);font-size:17px;color:var(--hi)}
-.ban{color:var(--bad)}
 .msg{margin:60px auto;max-width:420px;text-align:center}
-.comp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.comp.top{border-color:var(--gold);border-width:2px}
-.comp h3{font-size:18px}.comp p{margin:2px 0 8px;color:var(--mut);font-size:13px}
-.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.five>*{text-align:center;font-size:11px;color:var(--mut);overflow:hidden;white-space:nowrap}
-.five img{width:100%;max-width:74px;aspect-ratio:1;border-radius:8px;border:2px solid transparent;display:block;margin:0 auto}
-.five .own img{border-color:var(--side)}
-.live{border:2px solid #49d17d;border-radius:12px;padding:8px 12px;margin-top:12px;background:#07170f}
-.live h2{margin:0 0 4px;color:#49d17d}.live p{margin:6px 0 0}
 .act{margin-top:8px;margin-right:8px;padding:7px 14px;border:1px solid var(--gold);border-radius:999px;font-family:var(--head);text-transform:uppercase}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:16px}
 .names button{padding:14px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-family:var(--head);font-size:18px;text-transform:uppercase}
@@ -64,10 +33,83 @@ input{width:100%;font:inherit;padding:9px 12px;border-radius:10px;border:1px sol
 .big{font-family:var(--head);text-transform:uppercase;text-align:center;font-size:clamp(30px,8vw,56px);color:var(--hi);margin:60px 0 10px;line-height:1.05}
 .dice{width:64px;height:64px;margin:24px auto;border:5px solid var(--gold);border-radius:14px;animation:spin .9s cubic-bezier(.76,0,.24,1) infinite}
 @keyframes spin{to{rotate:180deg}}
-.forbid{margin-top:12px;border:2px solid var(--bad);border-radius:12px;padding:8px 12px;background:#1a0d12}
-.forbid h2{margin:0 0 2px;color:var(--bad)}
 .zoom{position:fixed;inset:0;z-index:50;overflow:hidden;pointer-events:none;background:radial-gradient(900px 420px at 50% 0,#0d2c48,var(--bg) 70%) var(--bg)}
 .zoom>main{position:absolute;top:0;margin:0;transform-origin:50% 50vh;will-change:transform,opacity,filter}
+/* ---- Draft-Raum: wir links, Gegner rechts, Auswahl in der Mitte ---- */
+main.room{--us:var(--side);--them:#ff5d5d;max-width:none;height:100dvh;min-height:640px;padding:12px 0 0;display:grid;gap:10px 18px;grid-template:"top top top" auto "us mid them" minmax(0,1fr)/minmax(230px,21vw) minmax(0,1fr) minmax(230px,21vw);background:linear-gradient(90deg,color-mix(in srgb,var(--us) 13%,transparent),transparent 34%,transparent 66%,color-mix(in srgb,var(--them) 13%,transparent))}
+main.room.red{--them:#3fa9f5}
+.top{grid-area:top;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 16px}
+.bans{display:flex;gap:6px}.bans.r{justify-content:flex-end}
+.bans button,.bans span{width:46px;height:46px;border:1px solid var(--line);background:#050f1a;position:relative;overflow:hidden;display:grid;place-items:center;color:var(--mut);font-size:12px}
+.bans img{width:100%;height:100%;display:block;filter:grayscale(1) brightness(.75)}
+.bans .plan{border-style:dashed;border-color:var(--gold)}.bans .plan img{filter:none;opacity:.6}
+.bans .done::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 47%,var(--bad) 47% 53%,transparent 53%)}
+.bans em{position:absolute;right:0;bottom:0;background:var(--bg);color:var(--hi);font:700 12px var(--head);padding:0 4px;z-index:1}
+.bans .sel{border:2px solid var(--gold)}
+.head{text-align:center;min-width:0}
+.head h1{border:0;padding:0;font-size:clamp(24px,3vw,42px);line-height:1}
+.head p{margin:5px 0 0;color:var(--mut);font-size:14px}.head p button{text-decoration:underline;color:var(--fg);margin-left:8px}
+.on-air{color:#6fdc97}
+.side{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;min-height:0;padding-bottom:12px}
+.side.us{grid-area:us}.side.them{grid-area:them}
+.strip{position:relative;min-height:0}
+.strip>button.slotb{position:absolute;inset:0;width:100%;text-align:left;overflow:hidden;background:#06131f;clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%);border-left:5px solid color-mix(in srgb,var(--us) 45%,transparent);display:flex;flex-direction:column;justify-content:flex-end;padding:8px 36px 8px 12px}
+.them .strip>button.slotb{clip-path:polygon(0 0,100% 0,100% 100%,26px 100%);border-left:0;border-right:5px solid color-mix(in srgb,var(--them) 45%,transparent);text-align:right;padding:8px 12px 8px 36px}
+.strip>button.slotb:disabled{cursor:default}
+.strip .art{position:absolute;inset:0;background:center 18%/cover}
+.strip .art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(1,10,19,.92),rgba(1,10,19,.15) 75%)}
+.strip.tip .art{filter:grayscale(1);opacity:.42}.strip.open b{color:var(--mut);opacity:.7}.strip.plan .art,.strip.hover .art{opacity:.62}
+.strip .slotb>*:not(.art){position:relative}
+.strip small{font-size:13px;color:var(--fg)}
+.strip b{font:700 clamp(18px,1.7vw,27px)/1.05 var(--head);text-transform:uppercase;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip.tip b{color:var(--gold)}
+.strip i{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip.sel>button.slotb{border-color:var(--hi);background:#0d2438}.strip.turn>button.slotb{border-color:var(--gold)}
+.strip>button.slotb:focus-visible{outline-offset:-4px}
+.strip .again{position:absolute;top:6px;left:10px;z-index:2;padding:3px 8px;background:var(--bg);border:1px solid var(--gold);font-size:12px}
+@media (prefers-reduced-motion:no-preference){.strip.fresh .art{animation:wipe .55s cubic-bezier(.7,0,.2,1)}.them .strip.fresh .art{animation-name:wiper}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes wiper{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+.mid{grid-area:mid;display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;padding-bottom:12px}
+.tips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tips button{position:relative;text-align:left;background:var(--panel);border-bottom:3px solid var(--gold);overflow:hidden;display:flex;flex-direction:column}
+.tips button:hover{background:#0f2a40}
+.tips button.mine{border-color:var(--us)}
+.tips .art{display:block;height:clamp(56px,11vh,104px);background:center 18%/cover}
+.tips b{font:700 18px/1.1 var(--head);color:var(--hi);padding:7px 9px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tips small{padding:2px 9px 8px;color:var(--mut);font-size:12.5px;line-height:1.3}
+.tips em{position:absolute;right:0;top:0;background:var(--gold);color:var(--bg);font:700 13px var(--head);padding:2px 7px}
+.rule{margin:0;font-size:14px;color:var(--fg)}.rule b{color:var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.tools input{width:190px;margin-left:auto;padding:7px 11px;border-radius:0}
+.tools button{padding:6px 2px;color:var(--mut);border-bottom:2px solid transparent}
+.tools button.on{color:var(--hi);border-color:var(--gold)}
+.room .grid{flex:1;min-height:150px;max-height:none;margin:0;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));align-content:start;grid-auto-rows:max-content;gap:8px 6px;padding:3px;scrollbar-color:var(--gold) transparent;scrollbar-width:thin}
+.room .grid button{font-size:12px;text-align:center;text-overflow:ellipsis}
+.room .grid img{border-radius:0;border:2px solid transparent}
+.room .grid button:hover:not(:disabled) img{border-color:var(--hi)}
+.room .grid button.good img{border-color:var(--gold)}.room .grid button.voted img{border-color:var(--us)}
+.room .grid button.no{opacity:.22}
+.plan-bar{border-top:1px solid var(--line);padding-top:9px}
+.plan-bar p{margin:6px 0 0;font-size:14px;color:var(--fg)}
+.plans{display:flex;flex-wrap:wrap;gap:6px}
+.plans button{padding:5px 11px;border:1px solid var(--line);font-size:14px}
+.plans button.on{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
+.plans .all{margin-left:auto;border-color:var(--us);color:var(--hi)}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--gold);max-width:460px;padding:20px}dialog::backdrop{background:rgba(1,10,19,.75)}
+dialog h2{margin-top:0;font-size:24px;color:var(--hi)}dialog .act{border-radius:0}
+@media (min-width:901px) and (max-height:760px){.tips .art{height:52px}.mid{gap:7px}.plans button{padding:3px 9px}.top .head p+p{margin-top:2px}}
+@media (max-width:900px){
+  main.room{height:auto;min-height:0;padding-top:10px;gap:10px 6px;grid-template:"top top" auto "us them" auto "mid mid" auto/minmax(0,1fr) minmax(0,1fr)}
+  .top{grid-template-columns:1fr 1fr;padding:0 8px;gap:8px}.head{grid-column:1/-1;grid-row:1}
+  .bans{gap:3px}.bans button,.bans span{width:auto;flex:1;height:auto;aspect-ratio:1;max-width:46px}
+  .side{grid-template-rows:repeat(5,62px);gap:4px;padding:0}
+  .strip>button.slotb{padding:5px 22px 5px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+  .them .strip>button.slotb{padding:5px 8px 5px 22px;clip-path:polygon(0 0,100% 0,100% 100%,14px 100%)}
+  .strip small{font-size:12px;line-height:1.2}.strip i{display:none}.strip .again{top:3px;left:auto;right:18px}
+  .mid{padding:0 8px 24px}.tips{grid-template-columns:repeat(3,minmax(0,1fr))}.tips button:nth-child(n+4){display:none}
+  .tools input{width:100%;margin:0;order:-1;font-size:16px}.tools button{padding:9px 2px}.plans button{padding:9px 11px}
+  .room .grid{flex:none;height:46vh}
+}
 </style>
 <main id="app"><p class="msg">Lade Draft …</p></main>
 <script src="config.js"></script>
@@ -87,154 +129,237 @@ const btn=(cls,fn)=>{const b=el("button",cls);b.type="button";b.onclick=fn;retur
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
 const find=n=>byKey[norm(n)];
 const img=c=>{const i=el("img");i.src="https://ddragon.leagueoflegends.com/cdn/"+ver+"/img/champion/"+c.id+".png";i.alt=c.name;i.loading="lazy";return i};
-const say=text=>{app.replaceChildren(el("p","msg",text));last=""};
+const say=text=>{app.className="";app.replaceChildren(el("p","msg",text));last=""};
 
 async function rpc(fn,body){
   const r=await fetch(CFG.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok)throw new Error(r.status);
   return r.json();
 }
-/* Vorschlaege eines Platzes, meiste Stimmen zuerst */
+/* ---- Stimmen ---- */
 function proposals(kind,slot){
-  return Object.entries(d.board).map(([k,v])=>{const [a,s,c]=k.split(":");return a===kind&&+s===slot?{c:find(c),v}:null})
-    .filter(x=>x&&x.c).sort((a,b)=>b.v.length-a.v.length||a.c.name.localeCompare(b.c.name));
+  const sum=new Map();
+  Object.entries(d.board).forEach(([k,v])=>{const [a,s,c]=k.split(":"),champ=find(c);if(a===kind&&(slot==null||+s===slot)&&champ)sum.set(champ,[...new Set([...(sum.get(champ)||[]),...v])])});
+  return[...sum].map(([c,v])=>({c,v})).sort((a,b)=>b.v.length-a.v.length||a.c.name.localeCompare(b.c.name));
+}
+async function send(kind,slot,c){
+  try{const next=await rpc("draft_vote",{t:token,kind,slot,champ:c.id,voter,g:d.game});if(next){d=next;draw();return true}say("Dieser Link ist abgelaufen.")}
+  catch(e){alert("Das hat nicht geklappt. Internet prüfen und noch einmal tippen.")}
+  return false;
 }
 async function vote(c){
-  try{const next=await rpc("draft_vote",{t:token,kind:sel.kind,slot:sel.slot,champ:c.id,voter,g:d.game});if(next){d=next;draw()}else say("Dieser Link ist abgelaufen.")}
-  catch(e){alert("Das hat nicht geklappt. Internet prüfen und noch einmal tippen.")}
+  const {kind}=sel;let slot=sel.slot;
+  if(kind==="ban"){const had=[0,1,2,3,4].find(i=>(d.board["ban:"+i+":"+c.id]||[]).includes(voter));slot=had??0}
+  if(await send(kind,slot,c)&&(kind==="foe"||kind==="fban")){
+    const free=[0,1,2,3,4].find(i=>!proposals(kind,i).length);if(free!=null){sel={kind,slot:free};draw()}
+  }
 }
 const forbidden=()=>new Set((d.data.forbidden||[]).flatMap(p=>p.champs).map(find).filter(Boolean).map(c=>c.id));
-const owner=slot=>(d.data.players||[]).filter(p=>CODE[p.role]===slot)[0];
-
-function slotBox(kind,i){
-  const list=proposals(kind,i),top=list[0],on=sel.kind===kind&&sel.slot===i;
-  const box=el("div","slot"+(on?" on":""));
-  const head=btn("top",()=>{sel={kind,slot:i};query="";draw()});
-  const who=kind==="pick"&&owner(i);
-  const pic=el("span","pic"+(top?"":" empty"));if(top)pic.style.backgroundImage="url('"+img(top.c).src+"')";
-  head.append(el("span","lbl",kind==="ban"?"Bann "+(i+1):ROLES[i]+(who?" · "+who.n:"")),pic,el("span","name",top?top.c.name+" · "+top.v.length:""));
-  box.appendChild(head);
-  if(list.length){
-    const alts=el("div","alts");
-    list.forEach(x=>{const b=btn("alt"+(x.v.includes(voter)?" mine":""),()=>{sel={kind,slot:i};vote(x.c)});b.title=x.c.name+" (antippen = Stimme)";b.append(img(x.c),String(x.v.length));alts.appendChild(b)});
-    box.appendChild(alts);
-  }
-  return box;
-}
-function chip(c,title,note){
-  const b=btn("chip",()=>vote(c)),t=el("span","",title);if(note)t.appendChild(el("small","",note));
-  b.append(img(c),t);return b;
-}
-function picker(){
-  const box=el("div","picker"),ban=sel.kind==="ban",no=ban?forbidden():new Set(),l=live();
-  if(l)l.gone.forEach(id=>no.add(id));
-  box.appendChild(el("h3","",ban?"Bann "+(sel.slot+1)+" vorschlagen":ROLES[sel.slot]+" vorschlagen"));
-  const chips=el("div","chips");
-  if(ban)(d.data.ideas||[]).forEach(p=>p.champs.forEach(x=>{const c=find(x.n);if(c&&!no.has(c.id))chips.appendChild(chip(c,c.name,p.n+(x.info?" · "+x.info:"")))}));
-  else{const p=owner(sel.slot);if(p)p.champs.forEach(x=>{const c=find(x.n);if(c)chips.appendChild(chip(c,c.name,x.info))})}
-  if(chips.children.length)box.appendChild(chips);
-  const input=el("input");input.placeholder="Champion suchen";input.value=query;input.id="search";input.setAttribute("aria-label","Champion suchen");
-  const grid=el("div","grid");
-  const fill=()=>{grid.replaceChildren(...champs.filter(c=>norm(c.name).includes(norm(query))).map(c=>{
-    const off=no.has(c.id),b=btn(off?"no":"",off?null:()=>vote(c));b.disabled=off;b.title=off?c.name+": gesperrt oder schon weg":c.name;b.append(img(c),c.name);return b}))};
-  input.oninput=()=>{query=input.value;fill()};
-  input.onkeydown=e=>{if(e.key==="Enter"){const c=champs.find(c=>norm(c.name).startsWith(norm(query))&&!no.has(c.id));if(c&&query)vote(c)}};
-  fill();box.append(input,grid);
-  return box;
-}
-function info(){
-  const wrap=el("div","cards");
-  (d.data.players||[]).forEach(p=>{const c=el("div","card");c.append(el("b","",p.n+" · "+(ROLES[CODE[p.role]]||"")),el("div","",p.champs.length?p.champs.map(x=>x.n+(x.info?" ("+x.info+")":"")).join(", "):"noch nichts gespeichert"));wrap.appendChild(c)});
-  return wrap;
-}
-/* ---- Rat, Comps und Zufall ---- */
+const owner=slot=>(d.data.players||[]).find(p=>CODE[p.role]===slot);
+const pool=slot=>((owner(slot)||{}).champs||[]).map(x=>({c:find(x.n),info:x.info})).filter(x=>x.c);
+const foePool=slot=>((d.data.enemy||[]).find(p=>CODE[p.role]===slot)||{champs:[]}).champs.map(find).filter(Boolean);
 const L5=s=>s.split("|").map(x=>x.split(","));
 const COMPS=[
   {k:"engage",n:"Engage",why:"Zusammen rein und gewinnen. Stark gegen Magier und alles, was aus der Distanz pokt.",c:L5("Malphite,Ornn,Sion,Kennen|JarvanIV,Amumu,Sejuani,Zac,Wukong|Orianna,Galio,Lissandra,Annie|MissFortune,Samira,Ashe,Jhin|Leona,Nautilus,Rell,Alistar,Rakan")},
   {k:"poke",n:"Poke",why:"Aus der Distanz zermürben, dann erst kämpfen. Gut gegen viele Nahkämpfer ohne Sprung.",c:L5("Jayce,Gnar,Kennen,Gangplank|Nidalee,Elise,Karthus,Graves|Ziggs,Xerath,Zoe,Velkoz,Corki|Ezreal,Caitlyn,Varus,Jhin|Karma,Lux,Zyra,Brand")},
   {k:"side",n:"Sidelane",why:"Getrennt Türme holen und Kämpfe meiden. Gut gegen ein langsames Team.",c:L5("Fiora,Jax,Camille,Tryndamere,Yorick,Trundle|Nocturne,MasterYi,Udyr,Viego|TwistedFate,Ryze,Yasuo,Yone|Sivir,Tristana,Ezreal|Bard,TahmKench,Janna,Thresh")},
-  {k:"peel",n:"Beschützt den Carry",why:"Alle halten den ADC am Leben. Gut gegen Assassinen und Taucher.",c:L5("Shen,Ornn,Poppy,Maokai|Ivern,Sejuani,Maokai|Orianna,Karma,Lulu|Jinx,KogMaw,Aphelios,Vayne,Twitch|Lulu,Janna,Milio,Braum,Thresh")},
-  {k:"yordle",n:"Goofy: Yordle-Armee",why:"Klein, frech, nervig.",c:L5("Teemo,Rumble,Kled,Gnar,Kennen|Poppy,Rumble,Kled|Veigar,Ziggs,Heimerdinger,Vex,Corki|Tristana,Corki,Ziggs|Lulu,Yuumi")},
-  {k:"ninja",n:"Goofy: Keiner sieht uns",why:"Nur Leute, die verschwinden.",c:L5("Teemo,Akshan,Vayne|Evelynn,Shaco,Khazix,Rengar|Akali,Katarina,Talon|Twitch,Vayne,KaiSa|Pyke")},
-  {k:"global",n:"Goofy: Überall gleichzeitig",why:"Ultis quer über die ganze Karte.",c:L5("Shen,Gangplank|Nocturne,Karthus|TwistedFate,Galio,Ryze|Ashe,Jhin,Draven,Ezreal|Bard,Pantheon,Soraka")}
+  {k:"peel",n:"Carry beschützen",why:"Alle halten den ADC am Leben. Gut gegen Assassinen und Taucher.",c:L5("Shen,Ornn,Poppy,Maokai|Ivern,Sejuani,Maokai|Orianna,Karma,Lulu|Jinx,KogMaw,Aphelios,Vayne,Twitch|Lulu,Janna,Milio,Braum,Thresh")},
+  {k:"yordle",n:"Yordle-Armee",why:"Klein, frech, nervig.",c:L5("Teemo,Rumble,Kled,Gnar,Kennen|Poppy,Rumble,Kled|Veigar,Ziggs,Heimerdinger,Vex,Corki|Tristana,Corki,Ziggs|Lulu,Yuumi")},
+  {k:"ninja",n:"Keiner sieht uns",why:"Nur Leute, die verschwinden.",c:L5("Teemo,Akshan,Vayne|Evelynn,Shaco,Khazix,Rengar|Akali,Katarina,Talon|Twitch,Vayne,KaiSa|Pyke")},
+  {k:"global",n:"Überall gleichzeitig",why:"Ultis quer über die ganze Karte.",c:L5("Shen,Gangplank|Nocturne,Karthus|TwistedFate,Galio,Ryze|Ashe,Jhin,Draven,Ezreal|Bard,Pantheon,Soraka")}
 ];
-let comp="",dice=[null,null,null,null,null];
-/* ---- Live aus dem League-Client ---- */
-function live(){
-  const l=d&&d.live;if(!l)return null;
-  const by=k=>champs.find(c=>c.key===k),list=a=>(a||[]).map(x=>Object.assign({champ:by(x.c)},x)).filter(x=>x.champ);
-  const us=[null,null,null,null,null],rest=[];
-  list(l.us).forEach(x=>{if(x.r>=0&&x.r<5&&!us[x.r])us[x.r]=x;else rest.push(x)});
-  /* ohne feste Rollen (eigene Spiele): erst nach den Champions der Spieler, dann nach den Comp-Listen */
-  rest.forEach(x=>{
-    const free=[0,1,2,3,4].filter(i=>!us[i]);
-    const i=free.find(i=>own(i,x.champ))??free.find(i=>COMPS.slice(0,4).some(k=>k.c[i].map(find).includes(x.champ)))??free[0];
-    if(i!=null)us[i]=x;
-  });
-  const bans=(l.bans||[]).map(by).filter(Boolean),them=list(l.them).map(x=>x.champ);
-  const gone=new Set([...bans,...them,...us.filter(Boolean).map(x=>x.champ)].map(c=>c.id));
-  return{us,them,bans,gone};
+const HUNTERS=new Set(["Vayne","KogMaw","Fiora","Gwen","Camille","Trundle","Lillia","Cassiopeia","Varus"]);
+const FILTERS=[["","Alle"],["mine","Unsere"],["Tank","Tanks"],["Fighter","Kämpfer"],["Assassin","Assassinen"],["Mage","Magier"],["Marksman","Schützen"],["Support","Supporter"]];
+let comp="",dice=[null,null,null,null,null],filter="",follow="",before={};
+const inComp=(k,i,c)=>k.c[i].some(n=>find(n)===c);
+const kind0=(c,t)=>c.tags[0]===t,has=(c,t)=>c.tags.includes(t);
+
+/* Was gerade Sache ist: aus League, sonst aus dem, was von Hand eingetragen wurde */
+function place(list,poolOf){
+  const out=[null,null,null,null,null],rest=[];
+  list.forEach(x=>{if(x.r>=0&&x.r<5&&!out[x.r])out[x.r]=x;else rest.push(x)});
+  rest.forEach(x=>{const free=[0,1,2,3,4].filter(i=>!out[i]);
+    const i=free.find(i=>poolOf(i).includes(x.c))??free.find(i=>COMPS.slice(0,4).some(k=>inComp(k,i,x.c)))??free[0];if(i!=null)out[i]=x});
+  return out;
 }
-const banned=()=>{const l=live();return l?new Set(l.gone):new Set([0,1,2,3,4].map(i=>proposals("ban",i)[0]).filter(Boolean).map(x=>x.c.id))};
-const own=(slot,c)=>!!owner(slot)&&owner(slot).champs.some(x=>find(x.n)===c);
-/* je Rolle ein Champion: erst aus dem eigenen Pool, sonst aus der Liste; keiner doppelt oder gebannt */
-function fill(k){
-  const used=banned(),l=live();
-  return k.c.map((names,i)=>{
-    if(l&&l.us[i])return l.us[i].champ; /* schon gewaehlt, bleibt */
-    const list=names.map(find).filter(c=>c&&!used.has(c.id));
-    const c=list.find(c=>own(i,c))||list[0]||null;if(c)used.add(c.id);return c;
-  });
-}
-/* was haben die Gegner? aus ihren Lieblingschampions */
-function counter(){
-  const l=live(),foes=l&&l.them.length>1?l.them:(d.data.enemy||[]).flatMap(e=>e.champs.slice(0,2)).map(find).filter(Boolean);
-  const count=tag=>foes.filter(c=>c.tags&&c.tags[0]===tag).length;
-  if(!foes.length)return{k:"engage",why:"Zu den Gegnern ist nichts gespeichert, Engage klappt am einfachsten."};
-  if(count("Assassin")>=2)return{k:"peel",why:"Die spielen gern Assassinen, also den Carry beschützen."};
-  if(count("Tank")>=3)return{k:"side",why:"Die sind dick und langsam, also Türme holen statt kämpfen."};
-  if(count("Mage")+count("Marksman")>=4)return{k:"engage",why:"Die wollen aus der Distanz spielen, also reinspringen."};
-  if(count("Fighter")>=4)return{k:"poke",why:"Die müssen nah ran, also vorher zermürben."};
-  return{k:"engage",why:"Die sind gemischt, Engage ist die sichere Wahl."};
-}
-function five(champs,onClick){
-  const row=el("div","five");
-  champs.forEach((c,i)=>{const b=onClick?btn(c&&own(i,c)?"own":"",()=>onClick(i)):el("div",c&&own(i,c)?"own":"");if(c)b.append(img(c),c.name);else b.textContent="–";row.appendChild(b)});
-  return row;
-}
-/* die eigene Stimme setzen, ohne eine schon gesetzte wieder zurueckzunehmen */
-async function put(list){
-  for(const [kind,slot,c] of list){
-    if(!c||(d.board[kind+":"+slot+":"+c.id]||[]).includes(voter))continue;
-    sel={kind,slot};await vote(c);
+function room(){
+  const l=d.live,by=k=>champs.find(c=>c.key===k),five=a=>[0,1,2,3,4].map(i=>a[i]||null);
+  const votes=proposals("ban").slice(0,5),r={live:!!l,now:l&&l.now||null,votes};
+  if(l){
+    const all=(l.bans||[]).map(by).filter(Boolean),read=a=>(a||[]).map(x=>({c:by(x.c),r:x.r??-1,state:x.l===false?"hover":"done"})).filter(x=>x.c);
+    r.usBans=five(l.bu?l.bu.map(by).filter(Boolean):all.slice(0,5));r.themBans=five(l.bt?l.bt.map(by).filter(Boolean):all.slice(5));
+    r.us=place(read(l.us),i=>pool(i).map(x=>x.c));r.them=place(read(l.them),foePool);
+  }else{
+    r.usBans=five([]);r.themBans=[0,1,2,3,4].map(i=>(proposals("fban",i)[0]||{}).c||null);
+    r.us=five([]);r.them=[0,1,2,3,4].map(i=>{const p=proposals("foe",i)[0];return p?{c:p.c,state:"done"}:null});
   }
+  r.gone=new Set([...r.usBans,...r.themBans,...r.us.map(x=>x&&x.state==="done"&&x.c),...r.them.map(x=>x&&x.c)].filter(Boolean).map(c=>c.id));
+  r.us=r.us.map((x,i)=>{if(x)return x;const p=proposals("pick",i).find(p=>!r.gone.has(p.c.id));return p?{c:p.c,state:"plan",v:p.v}:null});
+  if(!l)votes.forEach(p=>r.gone.add(p.c.id));
+  return r;
 }
-function action(text,fn){const b=btn("act",async()=>{b.disabled=true;await fn();b.disabled=false});b.textContent=text;return b}
-function compCard(k,head,why,top){
-  const box=el("div","comp"+(top?" top":"")),champs=fill(k);
-  box.append(el("h3","",head),el("p","",why),five(champs),action("Als Picks vorschlagen",()=>put(champs.map((c,i)=>["pick",i,c]))));
-  return box;
+/* Welche Comp passt: zum Gegner und zu dem, was wir schon haben */
+function advise(r){
+  const real=r.them.filter(Boolean).map(x=>x.c),foes=real.length>1?real:[0,1,2,3,4].flatMap(i=>foePool(i).slice(0,2));
+  const n=t=>foes.filter(c=>kind0(c,t)).length,seen=real.length>1;
+  let k="engage",why=foes.length?"Die Gegner sind gemischt. Gemeinsam reingehen ist die sichere Wahl.":"Über die Gegner ist noch nichts bekannt. Gemeinsam reingehen klappt am einfachsten.";
+  if(n("Assassin")>=2){k="peel";why=(seen?"Sie haben ":"Sie spielen gern ")+"Assassinen. Haltet euren ADC am Leben."}
+  else if(n("Tank")>=(seen?2:3)){k="side";why=(seen?"Sie sind ":"Sie spielen gern ")+"dick und langsam. Holt Türme, statt frontal zu kämpfen."}
+  else if(n("Mage")+n("Marksman")>=(seen?3:4)){k="engage";why="Sie wollen aus der Distanz spielen. Springt gemeinsam rein."}
+  else if(n("Fighter")>=(seen?3:4)){k="poke";why="Sie müssen nah ran. Zermürbt sie vorher."}
+  const fit=x=>(x.k===k?3:0)+r.us.filter((p,i)=>p&&inComp(x,i,p.c)).length*2;
+  const best=COMPS.slice(0,4).reduce((a,x)=>fit(x)>fit(a)?x:a,COMPS.find(x=>x.k===k));
+  return{best,why:best.k===k?why:"Passt am besten zu dem, was ihr schon habt. "+best.why};
+}
+/* Vorschlaege fuer eine Rolle, mit Grund */
+function rank(i,r,k,skip){
+  const mine=pool(i),us=r.us.filter((x,j)=>x&&j!==i).map(x=>x.c),foes=r.them.filter(Boolean).map(x=>x.c),strong=comp&&comp!=="dice"?7:3;
+  const names=new Set([...mine.map(x=>x.c),...COMPS.slice(0,4).concat(k).flatMap(x=>x.c[i]).map(find).filter(Boolean)]);
+  return[...names].filter(c=>!r.gone.has(c.id)&&!us.includes(c)&&!(skip&&skip.has(c.id))).map(c=>{
+    let s=0;const why=[],own=mine.findIndex(x=>x.c===c);
+    if(own>=0){s+=mine[own].info==="Main"?5:3.5-own*.2;why.push(owner(i).n+": "+(mine[own].info||"spielt das"))}
+    if(inComp(k,i,c)){s+=strong-k.c[i].findIndex(n=>find(n)===c)*.1;why.push("passt zu "+k.n)}
+    if(us.length>1&&i!==3&&has(c,"Tank")&&!us.some(x=>has(x,"Tank"))){s+=2;why.push("euch fehlt ein Tank")}
+    if(us.length>2&&has(c,"Mage")&&!us.some(x=>has(x,"Mage"))){s+=2;why.push("euch fehlt Magieschaden")}
+    if(HUNTERS.has(c.id)&&foes.filter(x=>has(x,"Tank")).length>1){s+=2;why.push("gut gegen ihre Tanks")}
+    return{c,s,why};
+  }).sort((a,b)=>b.s-a.s);
+}
+function tipsFor(r,k){
+  if(comp==="dice")return dice;
+  const used=new Set(r.us.filter(Boolean).map(x=>x.c.id));
+  return[0,1,2,3,4].map(i=>{if(r.us[i])return null;const x=rank(i,r,k,used)[0];if(x)used.add(x.c.id);return x?x.c:null});
 }
 function roll(i){
-  const l=live();if(l&&l.us[i]){dice[i]=l.us[i].champ;return}
-  const used=banned();dice.forEach((c,j)=>c&&j!==i&&used.add(c.id));
-  const pool=[...new Set([...(owner(i)?owner(i).champs.map(x=>x.n):[]),...COMPS.slice(0,4).flatMap(k=>k.c[i])].map(find).filter(c=>c&&!used.has(c.id)&&c!==dice[i]))];
-  dice[i]=pool[Math.floor(Math.random()*pool.length)]||null;
+  const r=room(),used=new Set([...r.gone,...dice.filter((c,j)=>c&&j!==i).map(c=>c.id),...r.us.filter(Boolean).map(x=>x.c.id)]);
+  const list=[...new Set([...pool(i).map(x=>x.c),...COMPS.flatMap(k=>k.c[i]).map(find)])].filter(c=>c&&!used.has(c.id)&&c!==dice[i]);
+  dice[i]=list[Math.floor(Math.random()*list.length)]||null;
 }
-function redraw(){last="";draw()}
-/* Comp, die zum Gegner und zu den eigenen Picks am besten passt */
-function pickBest(c){
-  const l=live(),score=k=>(k.k===c.k?3:0)+(l?l.us.filter((x,i)=>x&&k.c[i].map(find).includes(x.champ)).length*2:0);
-  return COMPS.slice(0,4).reduce((a,k)=>score(k)>score(a)?k:a,COMPS.find(k=>k.k===c.k));
+function banIdeas(r){
+  const no=forbidden(),out=[],ideas=d.data.ideas||[];
+  for(let n=0;n<6;n++)ideas.forEach(p=>{const x=p.champs[n],c=x&&find(x.n);if(c&&!no.has(c.id)&&!out.some(o=>o.c===c))out.push({c,why:[p.n+(x.info?": "+x.info:"")]})});
+  return out.filter(x=>!r.gone.has(x.c.id)||r.votes.some(v=>v.c===x.c));
 }
-function liveBox(){
-  const l=live();if(!l)return[];
-  const box=el("div","live"),names=a=>a.length?a.map(x=>x.name).join(", "):"noch nichts";
-  box.append(el("h2","","Live aus dem Champ Select"),el("p","","Gebannt: "+names(l.bans)),el("p","","Die haben: "+names(l.them)),
-    el("p","","Ihr habt: "+names(l.us.filter(Boolean).map(x=>x.champ))));
-  const next=fill(pickBest(counter())).map((c,i)=>l.us[i]||!c?null:ROLES[i]+" "+c.name).filter(Boolean);
-  box.appendChild(el("p","",next.length?"Als Nächstes: "+next.join(" · "):"Alle gewählt. Viel Erfolg!"));
-  return[box];
+/* ---- Anzeige ---- */
+const splash=c=>"url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/"+c.id+"_0.jpg')";
+const art=c=>{const a=el("span","art");if(c)a.style.backgroundImage=splash(c);return a};
+const stimmen=n=>n+(n===1?" Stimme":" Stimmen");
+const pick=(kind,slot)=>{sel={kind,slot};draw()};
+const redraw=()=>{last="";draw()};
+let R=null;
+function build(){
+  const n={top:el("header","top"),us:el("section","side us"),them:el("section","side them"),mid:el("section","mid"),tips:el("div","tips"),rule:el("p","rule"),tools:el("div","tools"),grid:el("div","grid"),plan:el("div","plan-bar"),input:el("input")};
+  n.us.setAttribute("aria-label","Unser Team");n.them.setAttribute("aria-label","Gegner");
+  n.input.placeholder="Champion suchen";n.input.id="search";n.input.setAttribute("aria-label","Champion suchen");
+  n.input.oninput=()=>{query=n.input.value;sift()};
+  n.input.onkeydown=e=>{if(e.key!=="Enter"||!query)return;const b=[...n.grid.children].find(b=>!b.hidden&&!b.disabled);if(b){b.click();n.input.value=query="";sift()}};
+  FILTERS.forEach(([k,t])=>{const b=btn("",()=>{filter=k;sift()});b.textContent=t;b.dataset.f=k;n.tools.appendChild(b)});
+  n.tools.appendChild(n.input);
+  champs.forEach(c=>{const b=btn("",()=>vote(c));b.c=c;b.append(img(c),c.name);n.grid.appendChild(b)});
+  n.mid.append(n.tips,n.rule,n.tools,n.grid,n.plan);R=n;
+}
+function sift(){
+  const mine=new Set([0,1,2,3,4].filter(i=>sel.kind!=="pick"||i===sel.slot).flatMap(i=>pool(i).map(x=>x.c)));
+  [...R.tools.querySelectorAll("button")].forEach(b=>{b.classList.toggle("on",b.dataset.f===filter);b.setAttribute("aria-pressed",b.dataset.f===filter)});
+  [...R.grid.children].forEach(b=>{b.hidden=!norm(b.c.name).includes(norm(query))||!!filter&&!(filter==="mine"?mine.has(b.c):has(b.c,filter))});
+}
+function strip(side,i,x,tip,r){
+  const us=side==="us",state=x?x.state:tip?"tip":"open",c=x?x.c:tip,p=us&&owner(i),key=side+i,now=(c?c.id:"")+state;
+  const on=sel.slot===i&&sel.kind===(us?"pick":"foe"),turn=us&&r.now&&r.now.us&&r.now.k==="pick"&&[].concat(r.now.r||[]).includes(i);
+  const box=el("div","strip "+state+(on?" sel":"")+(turn?" turn":"")+(state==="done"&&before[key]!==now?" fresh":""));before[key]=now;
+  const b=btn("slotb",()=>pick(us?"pick":"foe",i));b.dataset.k=key;b.disabled=!us&&r.live;
+  const like=us?[]:foePool(i);
+  b.append(art(c),el("small","",ROLES[i]+(p?", "+p.n:"")),el("b","",c?c.name:"Offen"),
+    el("i","",state==="done"?(us?"steht fest":""):state==="hover"?"wird überlegt":state==="plan"?stimmen(x.v.length):state==="tip"?(comp==="dice"?"gewürfelt":"unser Tipp"):like.length?"spielt gern "+like.slice(0,2).map(c=>c.name).join(", "):""));
+  box.appendChild(b);
+  if(us&&comp==="dice"&&state==="tip"){const a=btn("again",()=>{roll(i);redraw()});a.textContent="Neu";a.setAttribute("aria-label",ROLES[i]+" neu würfeln");box.appendChild(a)}
+  return box;
+}
+function banRow(r,us){
+  const row=el("div","bans"+(us?"":" r")),list=us?r.usBans:r.themBans,plan=r.votes.filter(v=>!r.usBans.includes(v.c)&&!r.themBans.includes(v.c));
+  list.forEach((c,i)=>{
+    const p=us&&!c?plan.shift():null,b=btn((c?"done":p?"plan":"")+(sel.kind===(us?"ban":"fban")&&(us||sel.slot===i)?" sel":""),()=>pick(us?"ban":"fban",us?0:i));
+    b.dataset.k=(us?"ub":"tb")+i;b.disabled=!us&&r.live;
+    b.setAttribute("aria-label",(us?"Unser Bann ":"Bann der Gegner ")+(i+1)+(c?": "+c.name:p?", vorgeschlagen: "+p.c.name:", offen"));b.title=c?c.name:p?p.c.name+", "+stimmen(p.v.length):us?"Bann vorschlagen":"Bann der Gegner eintragen";
+    if(c||p)b.appendChild(img(c||p.c));if(p)b.appendChild(el("em","",p.v.length));
+    row.appendChild(b);
+  });
+  return row;
+}
+function headline(r){
+  const who=owner(sel.slot),n=r.now;
+  if(r.live&&r.us.every(x=>x&&x.state==="done")&&r.them.every(Boolean))return["Der Draft steht","Viel Erfolg!"];
+  const help={ban:"Tippe auf Champions, die weg sollen. Die fünf mit den meisten Stimmen stehen oben links.",pick:"Tippe auf einen Champion, um für ihn zu stimmen. Noch mal tippen nimmt die Stimme zurück.",foe:"Tippe an, was die Gegner auf dieser Rolle gewählt haben.",fban:"Tippe an, was die Gegner gebannt haben."}[sel.kind];
+  if(n&&n.k==="ban"&&sel.kind==="ban")return[n.us?"Ihr bannt gerade":"Die Gegner bannen",help];
+  if(n&&n.k==="pick"&&!n.us)return["Die Gegner wählen",help];
+  const turn=n&&n.k==="pick"&&[].concat(n.r||[]).includes(sel.slot);
+  return[{ban:"Wen bannen wir?",pick:who?(turn?who.n+" ist dran":"Was spielt "+who.n+"?"):ROLES[sel.slot],foe:"Gegner auf "+ROLES[sel.slot],fban:"Banns der Gegner"}[sel.kind],help];
+}
+function draw(){
+  const state=JSON.stringify([d,sel,comp,dice.map(c=>c&&c.id)]);if(state===last&&R&&app.contains(R.mid))return;
+  if(!R)build();
+  const r=room();
+  /* der Auswahl in League folgen, aber nur wenn dort etwas weitergeht */
+  const step=r.now?JSON.stringify(r.now):"";
+  if(step!==follow){
+    follow=step;
+    if(r.now){
+      const open=[0,1,2,3,4].filter(i=>!r.us[i]||r.us[i].state!=="done"),turn=[].concat(r.now.r||[]).filter(i=>i>=0);
+      if(r.now.k==="ban")sel={kind:"ban",slot:0};
+      else if(open.length){const m=lobby&&L&&mine(),my=m?CODE[m.role]:-1;sel={kind:"pick",slot:turn.includes(my)?my:turn[0]??(open.includes(my)?my:open[0])}}
+    }
+  }
+  if(r.live&&(sel.kind==="foe"||sel.kind==="fban"))sel={kind:"ban",slot:0};
+  last=JSON.stringify([d,sel,comp,dice.map(c=>c&&c.id)]);
+  document.documentElement.style.setProperty("--side",d.side?"#ff5d5d":"#3fa9f5");
+  const focus=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.k;
+  const adv=advise(r),k=COMPS.find(x=>x.k===comp)||adv.best,tips=tipsFor(r,k),no=sel.kind==="ban"?forbidden():new Set();
+
+  const [title,help]=headline(r),head=el("div","head"),line=el("p","");head.append(el("h1","",title),el("p","",help));
+  if(r.live)line.appendChild(el("span","on-air","Live aus League"));
+  else if(!/Android|iPhone|iPad/.test(navigator.userAgent)){const b=btn("",connect);b.textContent="Mit League verbinden";line.appendChild(b)}
+  if(lobby&&me){const b=btn("",()=>choose(""));b.textContent="Nicht "+me+"?";line.appendChild(b)}
+  head.appendChild(line);
+  R.top.replaceChildren(banRow(r,true),head,banRow(r,false));
+  R.us.replaceChildren(...[0,1,2,3,4].map(i=>strip("us",i,r.us[i],r.us[i]?null:tips[i],r)));
+  R.them.replaceChildren(...[0,1,2,3,4].map(i=>strip("them",i,r.them[i],null,r)));
+
+  /* Karten: erst wofuer schon gestimmt wurde, dann unsere Vorschlaege */
+  let cards=[];
+  if(sel.kind==="ban"||sel.kind==="pick"){
+    const voted=(sel.kind==="ban"?r.votes:proposals("pick",sel.slot)).filter(v=>!r.live||!r.gone.has(v.c.id));
+    const ideas=sel.kind==="ban"?banIdeas(r):rank(sel.slot,r,k);
+    if(sel.kind==="pick"&&tips[sel.slot]){const t=tips[sel.slot],i=ideas.findIndex(x=>x.c===t);ideas.unshift(i>=0?ideas.splice(i,1)[0]:{c:t,why:["gewürfelt"]})}
+    cards=voted.map(v=>({c:v.c,v:v.v,why:(ideas.find(x=>x.c===v.c)||{why:[]}).why})).concat(ideas.filter(x=>!voted.some(v=>v.c===x.c))).slice(0,5);
+  }
+  R.tips.hidden=!cards.length;
+  R.tips.replaceChildren(...cards.map(x=>{const b=btn(x.v&&x.v.includes(voter)?"mine":"",()=>vote(x.c));b.dataset.k="c"+x.c.id;b.append(art(x.c),el("b","",x.c.name),el("small","",x.why.slice(0,2).join(", ")||(x.v?"von euch vorgeschlagen":comp==="dice"&&x.c===tips[sel.slot]?"gewürfelt":"passt zur Rolle")));if(x.v){const e=el("em","",x.v.length);e.title=stimmen(x.v.length);b.appendChild(e)}return b}));
+  const forb=(d.data.forbidden||[]).filter(p=>p.champs.length);
+  R.rule.hidden=sel.kind!=="ban"||!forb.length;R.rule.replaceChildren(el("b","","Bannverbot: "),forb.map(p=>p.champs.join(", ")+" ("+p.n+")").join(", "));
+
+  const good=new Set(cards.map(x=>x.c)),mineVotes=new Set(proposals(sel.kind,sel.kind==="ban"?null:sel.slot).filter(p=>p.v.includes(voter)).map(p=>p.c));
+  const planned=new Set(r.live?[]:r.votes.map(v=>v.c.id));
+  [...R.grid.children].forEach(b=>{
+    const id=b.c.id,mark=mineVotes.has(b.c),off=!mark&&(no.has(id)||r.gone.has(id)&&!(planned.has(id)&&sel.kind!=="pick"));
+    b.disabled=off;b.className=off?"no":mark?"voted":good.has(b.c)?"good":"";b.title=no.has(id)?b.c.name+" dürft ihr nicht bannen":off?b.c.name+" ist weg":b.c.name;
+  });
+  sift();
+
+  const bar=el("div","plans"),auto=btn(comp?"":"on",()=>{comp="";redraw()});auto.textContent="Automatisch";bar.appendChild(auto);
+  COMPS.forEach(x=>{const b=btn(comp===x.k?"on":"",()=>{comp=x.k;redraw()});b.textContent=x.n;b.dataset.k="p"+x.k;bar.appendChild(b)});
+  const rnd=btn(comp==="dice"?"on":"",()=>{comp="dice";for(let i=0;i<5;i++)roll(i);redraw()});rnd.textContent=comp==="dice"?"Neu würfeln":"Würfeln";rnd.dataset.k="dice";bar.appendChild(rnd);
+  const open=tips.map((c,i)=>c&&!r.us[i]?[i,c]:null).filter(Boolean);
+  if(open.length){const all=btn("all",async()=>{all.disabled=true;for(const [i,c] of open)if(!(d.board["pick:"+i+":"+c.id]||[]).includes(voter)&&!await send("pick",i,c))break;all.disabled=false});all.textContent="Für alle Tipps stimmen";bar.appendChild(all)}
+  const say2=el("p","");if(comp!=="dice")say2.append(el("b","",k.n+": "));say2.append(comp==="dice"?"Zufällig, aber passend zur Rolle. Einzelne Rollen links neu würfeln.":comp?k.why:adv.why);R.plan.replaceChildren(bar,say2);
+
+  if(!app.contains(R.mid)){app.replaceChildren(R.top,R.us,R.mid,R.them);R.grid.scrollTop=0}
+  app.className="room"+(d.side?" red":"");
+  if(focus){const f=app.querySelector('[data-k="'+focus+'"]');if(f)f.focus({preventScroll:true})}
+}
+function connect(){
+  const box=el("dialog"),go=btn("act",()=>{download();box.close()}),no=btn("act",()=>box.close());go.textContent="Skript herunterladen";no.textContent="Abbrechen";
+  box.append(el("h2","","Mit League verbinden"),el("p","","Einer pro Team startet das Skript auf dem PC, auf dem er selbst im Champ Select sitzt. Danach kommen Picks und Banns von allein hierher, und die Vorschläge rechnen mit."),el("p","","Es liest nur mit und steuert nichts. Falls Windows beim ersten Start warnt: „Weitere Informationen“, dann „Trotzdem ausführen“."),go,no);
+  box.onclose=()=>box.remove();document.body.appendChild(box);box.showModal();
 }
 /* das Skript fuer den PC, mit dem Link dieser Seite schon drin */
 function script(){
@@ -258,17 +383,17 @@ function script(){
     "Write-Host 'Fenster offen lassen. Zumachen beendet das Mitlesen.'",
     "$roles=@{top=0;jungle=1;middle=2;bottom=3;utility=4}",
     "while($true){",
-    "  Start-Sleep -Seconds 2",
+    "  Start-Sleep -Seconds 1",
     "  try{",
     "    $l=Lock; if(-not $l){ Note 'Warte auf den League-Client ...'; continue }",
     "    $raw=& curl.exe -sk -u ('riot:'+$l[3]) ('https://127.0.0.1:'+$l[2]+'/lol-champ-select/v1/session')",
     "    $s=($raw -join '') | ConvertFrom-Json",
     "    if(-not $s.myTeam){ Note 'Warte auf den Champ Select ...'; continue }",
-    "    $bans=@(); $done=@{}",
-    "    foreach($g in $s.actions){ foreach($a in $g){ if($a.completed -and $a.championId -gt 0){ if($a.type -eq 'ban'){ $bans+=[int]$a.championId } elseif($a.type -eq 'pick'){ $done[[int]$a.actorCellId]=$true } } } }",
+    "    $bans=@(); $bu=@(); $bt=@(); $done=@{}; $turn=@(); $now=$null; $cells=@{}; foreach($m in $s.myTeam){ if($m.assignedPosition -and $roles.ContainsKey([string]$m.assignedPosition)){ $cells[[int]$m.cellId]=$roles[[string]$m.assignedPosition] } }",
+    "    foreach($g in $s.actions){ foreach($a in $g){ if($a.completed -and $a.championId -gt 0){ if($a.type -eq 'ban'){ $bans+=[int]$a.championId; if($a.isAllyAction){ $bu+=[int]$a.championId } else { $bt+=[int]$a.championId } } elseif($a.type -eq 'pick'){ $done[[int]$a.actorCellId]=$true } } elseif($a.isInProgress -and ($a.type -eq 'ban' -or $a.type -eq 'pick')){ if(-not $now){ $now=@{k=[string]$a.type; us=$false} }; if($a.isAllyAction){ $now.us=$true; if($cells.ContainsKey([int]$a.actorCellId)){ $turn+=$cells[[int]$a.actorCellId] } } } } }; if($now){ $now.r=@($turn) }",
     "    $us=@(); foreach($m in $s.myTeam){ $c=$m.championId; if(-not $c){ $c=$m.championPickIntent }; if($c){ $r=-1; if($m.assignedPosition -and $roles.ContainsKey([string]$m.assignedPosition)){ $r=$roles[[string]$m.assignedPosition] }; $us+=@{c=[int]$c; r=$r; l=[bool]$done[[int]$m.cellId]} } }",
     "    $them=@(); foreach($m in $s.theirTeam){ if($m.championId){ $them+=@{c=[int]$m.championId} } }",
-    "    $body=@{t=$draft; data=@{bans=@($bans); us=@($us); them=@($them)}} | ConvertTo-Json -Depth 5 -Compress",
+    "    $body=@{t=$draft; data=@{bans=@($bans); bu=@($bu); bt=@($bt); now=$now; us=@($us); them=@($them)}} | ConvertTo-Json -Depth 5 -Compress",
     "    if($body -ne $sent -or ((Get-Date)-$at).TotalSeconds -gt 30){",
     "      $ok=Invoke-RestMethod -Method Post -Uri $api -Headers @{apikey=$key} -ContentType 'application/json' -Body $body",
     "      if(-not $ok){ Note 'Der Draft-Link ist abgelaufen. Lade dir das Skript neu herunter.'; continue }",
@@ -281,47 +406,6 @@ function script(){
 function download(){
   const a=el("a");a.href=URL.createObjectURL(new Blob([script()],{type:"text/plain"}));a.download="getyeeted-live-draft.cmd";
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-}
-function liveOffer(){
-  if(/Android|iPhone|iPad/.test(navigator.userAgent))return[];
-  const box=el("div","comp");
-  box.append(el("p","","Live mitlesen: Einer pro Team, der selbst im Champ Select sitzt, lädt das Skript und startet es auf seinem PC. Es liest nur Picks und Banns und steuert nichts. Windows fragt beim ersten Start nach: „Weitere Informationen“, dann „Trotzdem ausführen“."),action("Skript herunterladen",async()=>download()));
-  return[el("h2","","Live aus dem Spiel"),box];
-}
-function advice(){
-  const c=counter(),best=pickBest(c),no=forbidden(),l=live();
-  const bans=[...new Set((d.data.ideas||[]).flatMap(p=>p.champs.map(x=>find(x.n))).filter(x=>x&&!no.has(x.id)&&!(l&&l.gone.has(x.id))))].slice(0,5);
-  const why=best.k===c.k?c.why:"Passt am besten zu dem, was ihr schon gewählt habt.";
-  const card=compCard(best,"Unser Rat: "+best.n,why+(bans.length?" Bannt: "+bans.map(x=>x.name).join(", ")+".":""),true);
-  if(bans.length)card.appendChild(action("Banns vorschlagen",()=>put(bans.map((x,i)=>["ban",i,x]))));
-  const out=[el("h2","","Was ihr tun solltet"),card,el("h2","","Zufall")];
-  const rnd=el("div","comp");
-  rnd.append(el("p","","Passende Champions je Rolle. Einen antippen würfelt nur den neu. Blauer oder roter Rand: spielt ihr selbst."),five(dice,i=>{roll(i);redraw()}),
-    action(dice.some(Boolean)?"🎲 Alle neu":"🎲 Würfeln",async()=>{dice=[null,null,null,null,null];for(let i=0;i<5;i++)roll(i);redraw()}));
-  if(dice.some(Boolean))rnd.appendChild(action("Als Picks vorschlagen",()=>put(dice.map((x,i)=>["pick",i,x]))));
-  out.push(rnd,el("h2","","Andere Comps"));
-  const tabs=el("div","chips");
-  COMPS.filter(k=>k!==best).forEach(k=>{const b=btn("act",()=>{comp=comp===k.k?"":k.k;redraw()});b.textContent=k.n;tabs.appendChild(b)});
-  out.push(tabs);
-  const chosen=COMPS.find(k=>k.k===comp&&k!==best);if(chosen)out.push(compCard(chosen,chosen.n,chosen.why));
-  return out;
-}
-function draw(){
-  const state=JSON.stringify([d,sel]);if(state===last)return;last=state;
-  const typing=document.activeElement&&document.activeElement.id==="search",scroll=app.querySelector(".grid")?.scrollTop||0,y=scrollY;
-  document.documentElement.style.setProperty("--side",d.side?"#ff5d5d":"#3fa9f5");
-  const bans=el("div","row"),picks=el("div","row");
-  for(let i=0;i<5;i++){bans.appendChild(slotBox("ban",i));picks.appendChild(slotBox("pick",i))}
-  const forb=(d.data.forbidden||[]).filter(p=>p.champs.length);
-  const rule=el("div","forbid");rule.append(el("h2","","Bannverbot: diese dürft ihr nicht bannen"),el("div","",forb.length?forb.map(p=>p.n+": "+p.champs.join(", ")).join(" · "):"keines"));
-  const parts=[...(lobby?[whoBar()]:[]),el("h1","",d.data.name||"Draft"),el("p","sub","Jeder im Team kann vorschlagen und abstimmen. Platz antippen, dann Champion antippen. Noch mal antippen nimmt deine Stimme zurück."),
-    rule,...liveBox(),el("h2","","Banns"),bans,el("h2","","Picks"),picks,picker()];
-
-  parts.push(...advice(),el("h2","","Euer Team"),info(),...liveOffer());
-  app.replaceChildren(...parts);
-  const g=app.querySelector(".grid");g.scrollTop=scroll;
-  if(typing){const s=document.getElementById("search");s.focus();s.setSelectionRange(s.value.length,s.value.length)}
-  scrollTo(0,y);
 }
 async function load(){
   try{
@@ -347,11 +431,11 @@ function teamList(){
 }
 function screen(parts){
   const key=JSON.stringify([me,L&&L.phase,L&&L.teams,L&&L.names]);
-  if(key===shownLobby)return;shownLobby=key;last="";app.replaceChildren(...parts());
+  if(key===shownLobby)return;shownLobby=key;last="";app.className="";app.replaceChildren(...parts());
 }
 /* Zoom mit Unschaerfe: die alte Ansicht faellt nach hinten weg, die neue kommt von vorne.
    Mehrere durchscheinende Kopien in verschiedenen Groessen ergeben die Strahlen. */
-const shot=()=>{const c=app.cloneNode(true);c.removeAttribute("id");c.querySelectorAll(".grid,.cards,input").forEach(n=>n.remove());return c};
+const shot=()=>{const c=app.cloneNode(true);c.removeAttribute("id");c.querySelectorAll(".grid,input").forEach(n=>n.remove());return c};
 function zoom(before,side){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const stage=el("div","zoom"),after=shot();
@@ -405,7 +489,7 @@ async function lobbyStep(){
     let busy=false;
     const step=async()=>{if(busy)return;busy=true;try{await lobbyStep()}finally{busy=false}};
     await step();setInterval(step,1500);
-  }else{await load();setInterval(()=>{if(!document.hidden)load()},2500)}
+  }else{await load();setInterval(()=>{if(!document.hidden)load()},1500)}
 })();
 addEventListener("hashchange",()=>location.reload());
 })();
