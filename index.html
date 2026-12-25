@@ -7642,6 +7642,7 @@ dialog.gl[open]{grid-template-columns:minmax(0,1fr)}html:has(dialog.gl[open]){ov
 .ns-vor{display:grid;justify-items:center;gap:10px;width:150px}.ns-vor small{font-size:15px;color:#c3cbdd}.ns-vor .ns-face{position:relative;width:128px;height:128px;margin:0;overflow:visible;clip-path:none;border-radius:50%;border:3px solid #ff4a57;box-shadow:none}
 .ns-face .gl-nase{scale:1}.ns-wer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.ns-wer .da::after{content:" ✓";color:#7be0a0}.ns-wer [aria-pressed=true]{outline:2px solid var(--gold)}
 .v2dlg.nasedlg .ns-face .fz{border-radius:50%!important}
+#tonfeld .mehr-ein{width:100%}#tonfeld .mehr-ein summary{cursor:pointer;font-size:14px;color:#8f9bb8;padding:6px 2px}#tonfeld .mehr-ein button{margin-top:6px}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -13086,7 +13087,8 @@ if(window.ONLINE&&ONLINE.admin){
     file.onchange=async()=>{const f=file.files[0];file.value="";if(!f)return;try{await MEMES.laden(await f.text(),t=>note.textContent=t);show()}catch(e){note.textContent="Ging nicht: "+(e instanceof SyntaxError?"Die Datei ist beschädigt.":e.message)}};
     acts.append(btn("small primary","Datei laden",()=>file.click()));if(MEMES.test)acts.append(btn("small memetest","Alle Memes testen",()=>{d.close();MEMES.test()}));acts.append(btn("small","Schließen",()=>d.close()));
     d.append(el("h2","","Memes"),note,file,acts,list,el("p","zwhen","Memes liegen verschlüsselt in eurer Datenbank, nur Leute mit Zugang sehen sie."));d.onclose=()=>d.remove();document.body.appendChild(d);show();d.showModal()};
-  const me=document.querySelector(".top .me");me.insertBefore(btn("small","Memes",dialog),me.firstChild);
+  /* Ueberraschung: steht zugeklappt ganz unten in den Einstellungen und heisst dort nicht Memes. Wer nur ueber einen Admin-Link da ist, sieht es gar nicht */
+  const feld=$("tonfeld");if(!ONLINE.helper){const e=el("details","mehr-ein"),s=el("summary","","Erweitert");e.append(s,btn("small","Zusatzdateien",()=>{e.open=false;if(feld.matches(":popover-open"))feld.hidePopover();dialog()}));feld.append(e);feld.addEventListener("toggle",()=>e.open=false)}
 }
 /* ===== v32: Gesichter richtig im Kreis. p.nase = wo auf dem Foto die Nase sitzt (x, y als Anteil), r = Nase bis Kinn (Anteil der kurzen Seite), v = zu welchem Foto das gehoert ===== */
 const SITZ=(()=>{
