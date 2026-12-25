@@ -6825,8 +6825,10 @@ html.neu #wand :is(button,.w-feld,.w-knopf,.w-foto,.w-panel,.w-feld img){border-
 .tw-draft>button{align-self:flex-end;margin:8px 10px}
 .tw-draft iframe{flex:1;width:100%;border:0}
 .tw-open{position:fixed;right:14px;bottom:14px;z-index:6900}
-/* Rubbelfeld nicht vorab verraten */
-.tw-guest #showBody .secretbox:has(canvas)>:not(canvas){filter:blur(22px)}
+/* Zuschauer: nur ansehen, Bedienknoepfe weg */
+.viewer #showgo,.viewer #lastgame,.viewer #clashgo,.viewer #nightShowBtn,.viewer .friend .acts,.viewer .friend .ctrls,.viewer .draftbtn,.viewer .lockbtn,.viewer #dmove,.viewer #play{display:none!important}
+.viewer .friend .ava,.viewer .link.name{pointer-events:none}
+html.viewer body #fmt button.showgo,html.viewer body #fmt button.lastgame,html.viewer body #fmt button.clashgo,html.viewer body #viewLobby .actions button.gameover:not(#go):not(#play),html.viewer body #viewLobby .actions button.focusbtn:not(#go):not(#play){display:none!important}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -10633,61 +10635,89 @@ if(window.ONLINE&&ONLINE.admin){
   me.insertBefore(btn("small","🔗 Links",linksDialog),me.firstChild);
 }
 
-/* ===== v20: Dodge holt alle zurueck; Zuschauer sehen Siegerehrung, Dodge und Draft live ===== */
+/* ===== v20: Dodge holt alle zurueck; die Zuschauer-Seite spiegelt, was der Admin macht ===== */
 {
   const dodgeBtn=$("dodge"),plain=dodgeBtn.onclick;
   dodgeBtn.onclick=e=>{
     if(typeof LIVE!=="undefined"&&LIVE&&result&&result.length===2)discordGather(); /* liest die Teams sofort */
     delete st.lock;delete st.draft;save();
     if(plain)plain.call(dodgeBtn,e);
-    if(window.ONLINE&&ONLINE.admin)ONLINE.putShow({dodge:Date.now()}).catch(()=>{});
+    
   };
 }
 if(window.ONLINE){
-  const box=$("showBox"),body=$("showBody");
+  const box=$("showBox"),POP=".dodge,.duelparty";
+  const rollList=()=>[...rolls].map(([p,r])=>[keyOf(p),r]);
+  /* Der Empfaenger von after.js steht erst nach diesem Skript, deshalb danach einhaengen */
+  const listen=fn=>setTimeout(()=>{const base=ONLINE.live.on;ONLINE.live.on=(what,payload)=>what==="cast"?ONLINE.uncast(payload).then(fn).catch(()=>{}):base(what)},0);
   if(ONLINE.admin){
-    /* die Siegerehrung so uebertragen, wie sie bei mir aussieht */
-    let timer=0,last="";
-    const snap=()=>{
-      if(!box.open)return{open:false};
-      let html=body.innerHTML;
-      for(const [k,v] of Object.entries(ONLINE.photos()))html=html.split(v).join("photo:"+k);
-      return{open:true,html,cls:box.className,bg:box.dataset.bg||"",pos:$("showPos").textContent};
-    };
-    const send=()=>{clearTimeout(timer);timer=setTimeout(()=>{const s=snap(),t=JSON.stringify(s);if(t===last||t.length>150000)return;last=t;ONLINE.putShow(s).catch(()=>{last=""})},350)};
-    new MutationObserver(send).observe(box,{subtree:true,childList:true,attributes:true,attributeFilter:["class","open","data-bg"]});
-    box.addEventListener("close",send);
+    const cast=ONLINE.cast;
+    const begin=()=>cast({op:"start",slides,n:slideNo});
+    let starting=false;
+    const baseStart=startShow;
+    startShow=function(day){starting=true;try{baseStart(day)}finally{starting=false}if(box.open)begin()};
+    const baseNext=nextSlide;
+    nextSlide=function(){cast({op:"next",n:slideNo,acting:!!act});baseNext()};
+    const baseOpen=openSlide;
+    openSlide=function(back){baseOpen(back);if(back&&!starting)cast({op:"back",n:slideNo})};
+    new MutationObserver(()=>{if(!box.open)cast({op:"close"})}).observe(box,{attributes:true,attributeFilter:["open"]});
+    /* freigerubbelt: das passiert ohne Klick auf Weiter */
+    const baseShowNow=perform;
+    perform=function(s){baseShowNow(s);if(s.fx==="scratch"&&act){const t=setInterval(()=>{if(!act){clearInterval(t);cast({op:"finish"})}},300)}};
+    /* Einblendungen (Inter, Sieg, Dodge, Duell) genau so weitergeben */
+    new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(node=>{
+      if(node.nodeType===1&&node.matches(POP))cast({op:"pop",cls:node.className,html:node.innerHTML,css:node.style.cssText});
+    }))).observe(document.body,{childList:true});
+    /* Champion-Roulette */
+    let lastRolls="[]";
+    const baseLobbyDraw=renderLobby;
+    renderLobby=function(){baseLobbyDraw.apply(this,arguments);const l=rollList(),t=JSON.stringify(l);if(t!==lastRolls){lastRolls=t;cast({op:"rolls",list:l})}};
+    listen(o=>{if(o.op==="hello"&&box.open)begin()});
   }else{
-    document.body.classList.add("tw-guest");
-    let dodged=Date.now();
-    const show=async()=>{
-      let s;try{s=await ONLINE.getShow()}catch(e){return}
-      if(!s)return;
-      if(s.dodge){if(s.dodge>dodged){dodged=s.dodge;box.open&&box.close();dodge("Die ganze Lobby")}return}
-      if(!s.open){box.open&&box.close();return}
-      let html=s.html;const ph=ONLINE.photos();
-      html=html.replace(/photo:([A-Za-z0-9]+)/g,(m,k)=>ph[k]||"");
-      body.innerHTML=html;box.className=s.cls;box.dataset.bg=s.bg;$("showPos").textContent=s.pos;
-      if(!box.open)box.showModal();
+    const play=o=>{
+      if(o.op==="start"){slides=o.slides;slideNo=o.n;calmDown();if(!box.open)box.showModal();openSlide(false)}
+      else if(o.op==="close"){box.open&&box.close()}
+      else if(o.op==="next"&&box.open){slideNo=o.n;if(!o.acting&&act)act.finish();nextSlide()}
+      else if(o.op==="back"&&box.open){slideNo=o.n;openSlide(true)}
+      else if(o.op==="finish"){act&&act.finish()}
+      else if(o.op==="pop"){
+        document.querySelectorAll(POP).forEach(n=>n.remove());
+        const n=el("div");n.className=o.cls;n.innerHTML=o.html;n.style.cssText=o.css;n.onclick=()=>n.remove();
+        document.body.appendChild(n);setTimeout(()=>n.remove(),/inter/.test(o.cls)?6000:4000);
+        if(/inter/.test(o.cls)){wahwah();setTimeout(()=>boom(1),250)}else wahwah();
+      }
+      else if(o.op==="rolls"){
+        rolls=new Map(o.list.map(([k,r])=>[st.players.find(p=>keyOf(p)===k),r]).filter(x=>x[0]));
+        if(result){renderLobby();const a=audio();if(a)tone(a,a.currentTime,"square",660,660,.05,.06)}
+      }
     };
-    /* nur ansehen: Klicks blaettern nicht */
+    listen(play);
+    /* nichts bearbeiten */
+    openEditor=()=>{};cardEditor=()=>{};
+    const hideEdit=()=>document.querySelectorAll("button").forEach(b=>{if(/^✎/.test(b.textContent.trim()))b.style.display="none"});
+    const baseView=renderView;renderView=function(){baseView.apply(this,arguments);hideEdit()};
+    /* nur ansehen: Klicks blaettern nicht, das macht der Admin */
     box.onclick=e=>{if(e.target.closest("#showClose"))box.close()};box.onkeydown=null;
     ["showBack","showNext","showCopy"].forEach(id=>$(id).style.display="none");
-    setTimeout(()=>{const baseOn=ONLINE.live.on;ONLINE.live.on=what=>what==="show"?show():baseOn(what)},0); /* after.js setzt den Empfaenger erst danach */
+    /* wer spaeter dazukommt, bekommt die laufende Siegerehrung nachgeschickt */
+    setTimeout(()=>ONLINE.cast({op:"hello"}),2500);
+    /* Format und Modus wie beim Admin anzeigen */
+    const baseLobbyDraw=renderLobby;
+    renderLobby=function(){setFormat(st.format);setMode(st.mode);baseLobbyDraw.apply(this,arguments)};
 
-    /* Draft und Namenswahl liegen als Fenster ueber der Seite */
-    let frame=null,token="",phase="",seq="";
-    const wrap=el("div","tw-draft"),back=btn("small primary","Seite ansehen",()=>{wrap.hidden=true});
-    const open=btn("small primary tw-open","📝 Mein Team",()=>{wrap.hidden=false});
+    /* erst wenn der Draft startet, zoomt es zum eigenen Draft */
+    let frame=null,token="",seq="";
+    const wrap=el("div","tw-draft"),back=btn("small primary","Zurück zur Seite",()=>{wrap.hidden=true});
+    const show=()=>{wrap.hidden=false;if(!CALM.matches)wrap.animate([{opacity:0,transform:"scale(1.8)",filter:"blur(14px)"},{opacity:1,transform:"scale(1)",filter:"blur(0)"}],{duration:900,easing:"cubic-bezier(.22,.8,.3,1)"})};
+    const open=btn("small primary tw-open","📝 Mein Draft",show);
     wrap.appendChild(back);wrap.hidden=true;open.hidden=true;document.body.append(wrap,open);
     const poll=async()=>{
       let l;try{l=await ONLINE.rpc("lobby_current",{})}catch(e){return}
-      if(!l){open.hidden=true;wrap.hidden=true;return}
+      const d=l&&l.data||{};
+      if(d.phase!=="draft"){open.hidden=true;wrap.hidden=true;return}
       open.hidden=false;
-      if(l.token!==token){token=l.token;frame&&frame.remove();frame=el("iframe");frame.title="Team und Draft";frame.src="draft.html#l="+token;wrap.appendChild(frame);wrap.hidden=false}
-      const d=l.data||{};
-      if(d.phase==="draft"&&d.seq!==seq){seq=d.seq;box.open&&box.close();wrap.hidden=false}
-      phase=d.phase;
+      if(l.token!==token){token=l.token;frame&&frame.remove();frame=el("iframe");frame.title="Team und Draft";frame.src="draft.html#l="+token;wrap.appendChild(frame)}
+      if(d.seq!==seq){seq=d.seq;box.open&&box.close();show()}
     };
     poll();setInterval(()=>{if(!document.hidden)poll()},2500);
   }
@@ -10927,11 +10957,11 @@ const live={
   push(topic,event,payload){
     if(this.sock&&this.sock.readyState===1)this.sock.send(JSON.stringify({topic,event,payload,ref:String(++this.ref)}));
   },
-  send(what){this.push("realtime:gy","broadcast",{type:"broadcast",event:what,payload:{}})},
+  send(what,payload){this.push("realtime:gy","broadcast",{type:"broadcast",event:what,payload:payload||{}})},
   connect(){
     const s=this.sock=new WebSocket(CFG.url.replace(/^http/,"ws")+"/realtime/v1/websocket?apikey="+encodeURIComponent(CFG.key)+"&vsn=1.0.0");
     s.onopen=()=>{this.push("realtime:gy","phx_join",{config:{broadcast:{self:false},presence:{key:""}}});this.on("state")};
-    s.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic==="realtime:gy"&&m.event==="broadcast")this.on(m.payload.event)};
+    s.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic==="realtime:gy"&&m.event==="broadcast")this.on(m.payload.event,m.payload.payload)};
     s.onclose=()=>setTimeout(()=>this.connect(),3000);
   }
 };
@@ -11023,9 +11053,9 @@ const ONLINE=window.ONLINE={
     return{url:location.origin+location.pathname+"#h="+r.token+"."+session.key.replace(/\+/g,"-").replace(/\//g,"_"),expires:r.expires};
   },
   helperStop:()=>ONLINE.fn("helfer",{action:"sperren"}),
-  /* Live-Anzeige (Siegerehrung, Dodge): nur Admins schreiben, verschluesselt */
-  async putShow(o){await putBlob("show",await sealText(JSON.stringify(o)));live.send("show")},
-  async getShow(){const d=await getBlob("show");return d?JSON.parse(await openText(d)):null},
+  /* Aktionen des Admins live an die Zuschauer, verschluesselt, in der richtigen Reihenfolge */
+  cast:(()=>{let q=Promise.resolve();return o=>{q=q.then(async()=>live.send("cast",{d:await sealText(JSON.stringify(o))})).catch(()=>{})}})(),
+  async uncast(p){return JSON.parse(await openText(p.d))},
   photos:()=>photos
 };
 
