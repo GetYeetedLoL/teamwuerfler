@@ -4803,12 +4803,12 @@ function schild(name,farbe){
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
 async function held(b,p,i,ich){
-  const art=CHAMPS.includes(p.champ)?p.champ:CHAMPS[Math.floor(zufall(p.name)()*CHAMPS.length)],q=await champ(art).catch(()=>champ("garen")),G=new T.Group(),m=kopie(q.scene),farbe=ich?"#f0c75e":FARBEN[i%FARBEN.length],mix=new T.AnimationMixer(m),clips={};
+  const art=p.champ==="blitzcrank"||CHAMPS.includes(p.champ)?p.champ:CHAMPS[Math.floor(zufall(p.name)()*CHAMPS.length)],q=await champ(art).catch(()=>champ("garen")),G=new T.Group(),m=kopie(q.scene),farbe=ich?"#f0c75e":p.feind?"#ff4a45":FARBEN[i%FARBEN.length],mix=new T.AnimationMixer(m),clips={};
   q.animations.forEach(a=>clips[a.name]=mix.clipAction(a));m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.userData.geteilt=true;[].concat(o.material).forEach(x=>{x.userData.geteilt=true;if(x.map)x.map.anisotropy=4})}});
   let kopf=null;m.traverse(o=>{if(!kopf&&/^head$/i.test(o.name))kopf=o});
-  const gr=art==="teemo"?.82:1,kb=new T.Sprite(new T.SpriteMaterial({map:await kopfBild(p,farbe),transparent:true,fog:false})),sch=new T.Sprite(new T.SpriteMaterial({map:schild(p.name,ich?"#4fd06b":"#4d9bff"),transparent:true,depthTest:false,fog:false}));
+  const gr=art==="teemo"?.82:1,kb=new T.Sprite(new T.SpriteMaterial({map:await kopfBild(p,farbe),transparent:true,fog:false})),sch=new T.Sprite(new T.SpriteMaterial({map:schild(p.name,ich?"#4fd06b":p.feind?"#ff4a45":"#4d9bff"),transparent:true,depthTest:false,fog:false}));
   kb.scale.setScalar(1.02*gr);sch.scale.set(2.1,.59,1);sch.renderOrder=5;G.add(m,schatten(1.7),kb,sch);b.S.add(G);
-  const h={G,id:p.id,name:p.name,ich,clip:"",pose(n,o={}){if(h.clip===n&&!o.neu)return;const a=clips[n]||clips.idle,v=clips[h.clip];a.reset();a.timeScale=o.tempo||1;a.setLoop(o.einmal?T.LoopOnce:T.LoopRepeat,Infinity);a.clampWhenFinished=true;a.play();if(v&&v!==a)a.crossFadeFrom(v,o.blende??.18,false);h.clip=n}};
+  const h={G,kb,sch,id:p.id,name:p.name,ich,clip:"",pose(n,o={}){if(h.clip===n&&!o.neu)return;const a=clips[n]||clips.idle,v=clips[h.clip];a.reset();a.timeScale=o.tempo||1;a.setLoop(o.einmal?T.LoopOnce:T.LoopRepeat,Infinity);a.clampWhenFinished=true;a.play();if(v&&v!==a)a.crossFadeFrom(v,o.blende??.18,false);h.clip=n}};
   const w=V3(),v=V3();mix.addEventListener("finished",()=>{if(h.danach){const d=h.danach;h.danach=null;d()}});
   b.tun.add(dt=>{mix.update(dt);if(kopf)kopf.scale.setScalar(.001);G.updateMatrixWorld(true);if(kopf){kopf.getWorldPosition(w);G.worldToLocal(w)}else w.set(0,1.7,0);sch.position.set(w.x,w.y+1.3*gr,w.z);/* Kopf ein Stueck zur Kamera, sonst steckt er im Kragen */v.copy(b.K.position);G.worldToLocal(v);v.sub(w).setLength(.55);kb.position.set(w.x+v.x,w.y+.38*gr+v.y*.4,w.z+v.z)});
   mix.setTime(i*.37);h.pose("idle",{blende:0});return h;
@@ -4959,6 +4959,42 @@ export async function lane(host,{spieler,ich,start={}}){
     ende(sieger=[]){schluss=true;me=leute.find(h=>h.ich&&sieger.includes(h.id))||leute.find(h=>sieger.includes(h.id))||me;const top=Math.max(...leute.map(h=>h.pt));if(top>=570)setTimeout(()=>{if(aktiv!==b)return;schlussNexus=true;klang("nexus");bumm(nexus,"#ff6a4a",9);setTimeout(()=>aktiv===b&&f(V3(1.2,5,-80.6),140,"#ffd66b",8,{dauer:2}),500)},900);leute.forEach(h=>{const g=sieger.includes(h.id);h.nach=g?"tanz":"idle";if(!h.lauf){h.pose(h.nach,{neu:true,blende:.3})}h.G.rotation.y=g?0:Math.PI})},
     zu(){b.zu()}};
   b.tun.add(()=>leute.forEach(h=>{h.G.position.z=-h.d;h.G.position.x=h.x;/* wer direkt vor der Kamera steht, verdeckt sonst alles */h.G.visible=h===me||K.position.z-h.G.position.z>5.5||K.position.z<h.G.position.z&&schluss&&h.G.position.distanceTo(K.position)>6}));
+  b.start();return api;
+}
+/* ================= Hook-Duell =================
+   Zwei Ufer, dazwischen der Fluss mit den Minions. Die Regeln stehen in v28.js, hier wird nur gezeigt. seite: 1 = Blick vom blauen Ufer, -1 = vom roten */
+export async function haken(host,{spieler,ich,seite=1}){
+  const p=await pack("kluft-lane.bin"),[mid,blatt,tb,tr]=await Promise.all(["mid.jpg","blatt.png","mb.jpg","mr.jpg"].map(n=>bild(p,n)));if(!host.isConnected)return null;
+  const b=buehne(host),{S,K}=b,z=zufall("haken");S.background=new T.Color("#102c3c");S.fog=new T.Fog("#102c3c",30,58);
+  S.add(new T.HemisphereLight("#cfe6ff","#33502f",1.9));const so=new T.DirectionalLight("#ffe6b8",2.1);so.position.set(-6*seite,14,7*seite);S.add(so);
+  const D=new T.Group(),bo=new T.Mesh(new T.PlaneGeometry(27.5,27.5),new T.MeshLambertMaterial({map:(t=>{t.repeat.y=-1;t.offset.y=1;return t})(tex(mid,{wrapT:T.RepeatWrapping}))}));bo.material.color.setScalar(1.8);bo.rotation.x=-Math.PI/2;bo.position.set(1.4,0,-.35);D.add(bo);D.rotation.y=Math.PI/4;D.scale.setScalar(1.25);S.add(D);
+  const aus=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshLambertMaterial({color:"#1c3622"}));aus.rotation.x=-Math.PI/2;aus.position.y=-.08;S.add(aus);
+  const fl=wasser(b,60,4.6);fl.position.y=.07;
+  const baum=[],fels=[];for(let q=-13;q<=13;q+=1.9)for(const s of[-1,1]){if(Math.abs(q)>2.6){baum.push([s*(11.6+z()*1.6),q,.8+z()*.45]);baum.push([s*(15+z()*3),q+z(),1+z()*.6])}fels.push([s*(10.2+z()*.7),q,.5+z()*.5,1+z()*.7])}for(let x=-15;x<=15;x+=2.4)baum.push([x,-seite*(13+z()*2.5),1+z()*.6]);wald(b,blatt,baum);felsen(b,fels,"#6d7780");
+  const f=funken(b,500),leute=new Map(),minis=[],G1=new T.CylinderGeometry(.1,.1,1,6),kette=new T.MeshLambertMaterial({color:"#c9a44a",emissive:"#5b431a"});
+  /* Laufgrenze an beiden Ufern */
+  for(const s of[-1,1]){const m=new T.Mesh(new T.PlaneGeometry(20,.09),new T.MeshBasicMaterial({color:s===seite?"#6fb4ff":"#ff7a6a",transparent:true,opacity:.6,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(0,.09,s*2.35);S.add(m)}
+  (await Promise.all(spieler.map((s,i)=>held(b,{...s,champ:"blitzcrank"},i,s.id===ich)))).forEach(h=>{h.G.scale.setScalar(1.7);h.kb.scale.setScalar(.66);h.sch.scale.set(1.5,.42,1);leute.set(h.id,h)});if(aktiv!==b)return null;
+  const mini=(n,t)=>{const g=skn(p(n+".skn")),x=tex(t),m=new T.MeshLambertMaterial({map:x,side:2,emissive:"#ffffff",emissiveMap:x,emissiveIntensity:.35});return()=>{const o=new T.Mesh(g,m);o.scale.set(-.0115,.0115,.0115);return o}},bau=[mini("mb",tb),mini("mr",tr)];
+  const pfeil=new T.Group(),pm=new T.MeshBasicMaterial({color:"#8fd0ff",transparent:true,opacity:.32,depthWrite:false}),pl=new T.Mesh(new T.PlaneGeometry(.95,1),pm);pl.rotation.x=-Math.PI/2;pfeil.add(pl);pfeil.position.y=.12;pfeil.visible=false;S.add(pfeil);
+  const klick=new T.Mesh(new T.RingGeometry(.3,.42,28),new T.MeshBasicMaterial({color:"#7dff9a",transparent:true,opacity:0,depthWrite:false}));klick.rotation.x=-Math.PI/2;klick.position.y=.13;S.add(klick);
+  let wackel=0;b.gross=()=>{const h=b.breit<.95;K.fov=h?54:40;b.ho=h?22:17.5;b.we=h?14:14.5;K.updateProjectionMatrix()};b.gross();
+  b.tun.add(dt=>{wackel+=dt;K.position.set(Math.sin(wackel*.3)*.2,b.ho,seite*b.we);K.lookAt(0,0,seite*.9)});
+  const strahl=new T.Raycaster(),eben=new T.Plane(new T.Vector3(0,1,0),0),v=V3();
+  const api={b,
+    punkt(x,y){const r=R.domElement.getBoundingClientRect();strahl.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),K);return strahl.ray.intersectPlane(eben,v)?{x:v.x,z:v.z}:null},
+    held(id,x,q,dreh,pose){const h=leute.get(id);if(!h)return;h.G.position.set(x,0,q);let d=dreh-h.G.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));h.G.rotation.y+=d*.35;if(pose&&!h.fest)h.pose(pose)},
+    pose(id,n,o={}){const h=leute.get(id);if(!h)return;h.fest=!!o.fest;h.danach=null;h.pose(n,{neu:true,...o});if(o.einmal&&!o.fest){h.fest=true;h.danach=()=>{h.fest=false}}},
+    frei(){leute.forEach(h=>{h.fest=false;h.danach=null;h.G.position.y=0;h.pose("idle",{neu:true})})},
+    minions(l){while(minis.length<l.length){const k=l[minis.length].rot?1:0,G=new T.Group();G.add(bau[k](),schatten(1.1));S.add(G);minis.push(G)}minis.forEach((G,i)=>{const m=l[i];G.visible=!!m;if(m){G.position.set(m.x,Math.abs(Math.sin(wackel*7+i))*.07,m.z);G.rotation.y=m.rot?Math.PI/2:-Math.PI/2}})},
+    /* Faust an der Kette */
+    faust(){const G=new T.Group(),k=new T.Mesh(new T.IcosahedronGeometry(.36,0),new T.MeshLambertMaterial({color:"#e0b04a",emissive:"#7a4d10",flatShading:true})),g=glanz("#ffd36b",1.7,.7),gl=[];for(let i=0;i<3;i++){const c=new T.Mesh(new T.ConeGeometry(.13,.5,5),k.material);c.position.set((i-1)*.27,0,.36);c.rotation.x=Math.PI/2;k.add(c)}G.add(k,g);const ch=new T.Mesh(G1,kette);S.add(G,ch);let t=0;
+      return{set(x0,z0,x1,z1){const dx=x1-x0,dz=z1-z0,l=Math.max(.01,Math.hypot(dx,dz));G.position.set(x1,1.15,z1);G.rotation.y=Math.atan2(dx,dz);ch.position.set((x0+x1)/2,1.15,(z0+z1)/2);ch.scale.set(1,l,1);ch.rotation.set(Math.PI/2,0,-Math.atan2(dx,dz),"YXZ");ch.rotation.order="YXZ";ch.rotation.set(Math.PI/2,Math.atan2(dx,dz),0);if(++t%3===0)f(G.position,2,"#ffd36b",1.2,{schwer:1,dauer:.35})},weg(){S.remove(G,ch);k.geometry.dispose();k.material.dispose();g.material.dispose()}}},
+    ziel(x0,z0,x1,z1){pfeil.visible=x0!==null;if(x0===null)return;const l=Math.hypot(x1-x0,z1-z0)||.01;pfeil.position.set((x0+x1)/2,.12,(z0+z1)/2);pfeil.rotation.y=Math.atan2(x1-x0,z1-z0);pl.scale.set(1,l,1)},
+    klick(x,q){klick.position.set(x,.13,q);b.lauf(.35,k=>{klick.scale.setScalar(1.5-k);klick.material.opacity=.9*(1-k)})},
+    treffer(x,q,farbe="#ffd36b",st=1){const o=V3(x,1.1,q);f(o,Math.round(46*st),farbe,5*st);if(st>.8){b.ruettel(.32);ring(b,V3(x,.12,q),farbe,2.6,.5)}},
+    blitz(x0,z0,x1,z1){for(const[x,q]of[[x0,z0],[x1,z1]]){f(V3(x,1,q),40,"#ffe98a",4,{dauer:.5});ring(b,V3(x,.12,q),"#ffe98a",1.6,.4)}},
+    zu(){b.zu()}};
   b.start();return api;
 }
 export{T};
