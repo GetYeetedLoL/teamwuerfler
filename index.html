@@ -4284,6 +4284,13 @@ function showSlides(day){
   medal("😤","Alles oder nichts","Entweder Held oder Hindernis.","Größter Abstand zwischen den meisten Kills und den meisten Toden in einem Spiel.",e=>e.s.maxK+e.s.maxD,1,v=>per(v)+" (meiste Kills plus meiste Tode)");
   medal("⚖️","Die Waage","Gibt so viel, wie genommen wird.","Kills und Tode liegen am engsten beieinander.",e=>Math.abs(e.s.k-e.s.d)/e.s.g,-1,v=>per(v)+" Unterschied pro Spiel");
   medal("🤌","Kill-Klauer","Danke fürs Vorarbeiten.","Wie viele Kills kommen auf einen Assist?",e=>e.s.k/Math.max(1,e.s.a),1,v=>per(v)+" Kills je Assist");
+  /* Drachen und Monster: nur Spiele, für die der Client den Verlauf geliefert hat */
+  const mon=k=>e=>{let n=0,da=false;games.forEach(m=>m.players.forEach(x=>{if(x.name===e.riot&&x[k]!==undefined){da=true;n+=x[k]}}));return da?n:NaN};
+  medal("🐉","Drachentöter","Schuppen sammeln als Hobby.","Die meisten Drachen am Abend, ohne Elder. Es zählt der letzte Schlag.",mon("drake"),1,count("Drachen"),false,1);
+  medal("🥚","Erster Drache","Wer zuerst kommt, brät zuerst.","Wie oft der erste Drache eines Spiels an diese Person ging.",mon("fdrake"),1,count("× erster Drache"),false,1);
+  medal("🐲","Elder-Jäger","Respekt vor dem Alter? Keiner.","Die meisten Elder-Drachen am Abend.",mon("elder"),1,count("Elder"),false,1);
+  medal("👑","Baron-Bezwinger","Die lila Schlange hatte keine Chance.","Die meisten Barone am Abend. Es zählt der letzte Schlag.",mon("baron"),1,count("Barone"),false,1);
+  medal("👁️","Herald-Dompteur","Kopfnuss auf Bestellung.","Die meisten Herolde am Abend.",mon("herald"),1,count("Herolde"),false,1);
 
   /* Fill-König: die meisten verschiedenen Rollen auf der Kluft */
   const fill=pool.filter(e=>e.t).map(e=>({e,r:Object.keys(e.t.roles).length,n:Object.values(e.t.roles).reduce((a,v)=>a+v,0)})).filter(x=>x.r>=2).sort((a,b)=>b.r-a.r||b.n-a.n)[0];
@@ -5712,6 +5719,16 @@ html.neu .boxer.kerl .muetze::after{content:"";position:absolute;left:29px;top:7
 .klauliste .kt{min-width:0}.klauliste .kw span{flex:0 1 auto}
 .klauliste .kmini{display:none}
 .klauliste .kz{position:relative;grid-template-columns:36px minmax(0,1fr)}.klauliste em{position:absolute;right:10px;top:5px}
+/* Drachen-Tafel */
+.montafel{margin:0 0 28px;overflow-x:auto}
+.montafel h3{margin:0}.montafel small{display:block;margin:2px 0 10px;opacity:.7}
+.montafel table{width:100%;max-width:640px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.montafel th,.montafel td{padding:7px 6px;text-align:right;border-bottom:1px solid rgba(200,155,60,.22);white-space:nowrap}
+.montafel th:first-child,.montafel td:first-child{text-align:left}
+.montafel th{font-weight:600;color:#c8aa6e}
+.montafel td.vorn{color:#ffd98a;font-weight:700}
+.montafel tr.ich{background:rgba(63,169,245,.14)}
+.montafel tr.wenig td{opacity:.5}
 /* ===== Testdesign (nur mit html.neu) ===== */
 
 /* Teams wie im TV: breite Balken mit dem Splash des Mains */
@@ -8876,7 +8893,7 @@ const CUPIMG=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJgAAADKCAYAAABZhIn
   window.TW_cabinet=cabinet;
   const date=d=>new Date(d).toLocaleDateString("de-DE",{day:"numeric",month:"short",year:"numeric"});
   /* welche Form gehoert zu welchem Preis: 0 Kelch 1 Kugel 2 Drache 3 Biest 4 Fluegelschild 5 Wappen 6 Stern 7 Siegerpokal */
-  const FORM=[[/MVP|Aufsteiger|Absteiger/,0],[/Torte|Multikill|PENTA|Dagobert|Goldbörse|Sparfuchs|Bauer|Hunger/,1],[/Abriss|Türm|Denkmal|Dschungel|Brand|Heiß|Flash|Unaufhaltsam/,2],[/Kill|Int|Flop|Blut|Pazifist|nichts|Kamikaze/,3],[/Überleb|Sandsack|Unberühr|Sanit|Mutter|Leucht|Ward|Blind/,4],[/Dauer|Überall|Duo|Waage|Trick|Fill|Geist|Einzel/,5],[/Spiel des|Chirurg|Streber|Spätz|Verwandl/,6]];
+  const FORM=[[/MVP|Aufsteiger|Absteiger/,0],[/Torte|Multikill|PENTA|Dagobert|Goldbörse|Sparfuchs|Bauer|Hunger/,1],[/Abriss|Türm|Denkmal|Dschungel|Brand|Heiß|Flash|Unaufhaltsam|Drach|Elder/,2],[/Kill|Int|Flop|Blut|Pazifist|nichts|Kamikaze|Baron|Herald/,3],[/Überleb|Sandsack|Unberühr|Sanit|Mutter|Leucht|Ward|Blind/,4],[/Dauer|Überall|Duo|Waage|Trick|Fill|Geist|Einzel/,5],[/Spiel des|Chirurg|Streber|Spätz|Verwandl/,6]];
   const formOf=t=>(FORM.find(f=>f[0].test(t))||[0,7])[1];
   window.TW_formOf=formOf;
 
@@ -8931,6 +8948,41 @@ const CUPIMG=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJgAAADKCAYAAABZhIn
     c.append(flat({d:x.t.d,bad:x.t.bad}),el("h4","",x.t.title),el("p","",x.record?x.t.val+" statt "+x.old:x.t.how+": "+x.t.val),row);return c;
   };
   window.TW_cupImg=d=>pic(d);
+  /* Drachen und Monster je Person ueber alle Spiele. Wer eine Zahl zuerst erreicht, behaelt den Pokal bei Gleichstand */
+  const MONSTER=[["drake",2,"Drachenhort","Die meisten Drachen (ohne Elder)","Drachen"],["fdrake",2,"Erster am Drachen","Am häufigsten den ersten Drachen eines Spiels","1. Drache"],
+    ["elder",6,"Elder-Krone","Die meisten Elder-Drachen","Elder"],["baron",3,"Baron-Schädel","Die meisten Barone","Baron"],["herald",4,"Auge des Herolds","Die meisten Herolde","Herold"]];
+  const monster=(list=MATCHES)=>{
+    const P={},top={};
+    list.slice().sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(m=>m.players.forEach(x=>{
+      const p=x.drake!==undefined&&st.players.find(p=>p.riot&&p.riot===x.name);if(!p)return;
+      const e=P[p.name]||(P[p.name]={name:p.name,g:0,jg:0,jd:0,drake:0,fdrake:0,elder:0,baron:0,herald:0});e.g++;
+      /* Jungle erkennt man an Smite, die Position gibt der Client nicht mit */
+      if([].concat(x.spells||[]).includes(11)){e.jg++;e.jd+=x.drake||0}
+      MONSTER.forEach(([k])=>{e[k]+=x[k]||0;if(e[k]>(top[k]?top[k].v:0))top[k]={v:e[k],who:p.name,day:m.date}});
+    }));
+    /* Schnitt je Spiel: erst ab ein paar Spielen, sonst gewinnt, wer einmal dabei war */
+    const L=Object.values(P),ab=Math.min(3,Math.max(1,...L.map(e=>e.jg))),schnitt=e=>e.jg?e.jd/e.jg:0;
+    const best=L.filter(e=>e.jg>=ab&&e.jd).sort((a,b)=>schnitt(b)-schnitt(a)||b.jg-a.jg||a.name.localeCompare(b.name))[0];
+    const letzter=list.filter(m=>m.players.some(x=>x.drake!==undefined)).reduce((d,m)=>!d||new Date(m.date)>new Date(d)?m.date:d,null);
+    const pokale=MONSTER.map(([k,d,title,how])=>{const t=top[k];return{d,title,how,bad:false,who:t?t.who:"",val:t?t.v+"×":"",day:t&&t.day}});
+    pokale.splice(1,0,{d:2,title:"Drachenschnitt",how:"Die meisten Drachen je Spiel als Jungler, ab "+ab+" Jungle-Spielen",bad:false,who:best?best.name:"",val:best?dec(schnitt(best))+" pro Spiel":"",day:best&&letzter});
+    return{spieler:L,arten:MONSTER,ab,schnitt,pokale};
+  };
+  window.TW_monster=monster;
+  /* Tabelle: wer hat wie viel gemacht */
+  const monsterTafel=(ich)=>{
+    const M=monster();if(!M.spieler.length)return null;
+    const box=el("section","montafel"),t=el("table"),kopf=el("tr");
+    kopf.append(el("th","","Name"),el("th","","Jungle"),el("th","","Ø im Jungle"),...M.arten.map(a=>el("th","",a[4])));t.appendChild(kopf);
+    /* nach Schnitt; wer noch zu wenig Spiele hat, steht blass darunter */
+    const zaehlt=e=>e.jg>=M.ab,hoch=Math.max(0,...M.spieler.filter(zaehlt).map(M.schnitt));
+    M.spieler.sort((a,b)=>zaehlt(b)-zaehlt(a)||M.schnitt(b)-M.schnitt(a)||b.drake-a.drake||a.name.localeCompare(b.name)).forEach(e=>{
+      const z=el("tr",(e.name===ich?"ich ":"")+(zaehlt(e)?"":"wenig"));z.append(el("td","",e.name),el("td","",String(e.jg)),el("td",hoch&&zaehlt(e)&&M.schnitt(e)===hoch?"vorn":"",e.jg?dec(M.schnitt(e)):"–"));
+      M.arten.forEach(([k])=>z.appendChild(el("td",e[k]&&M.spieler.every(o=>o[k]<=e[k])?"vorn":"",String(e[k]))));t.appendChild(z);
+    });
+    box.append(el("h3","","Wer hat was gemacht"),el("small","","Alle Spiele auf der Kluft, sortiert nach Drachen je Jungle-Spiel (ab "+M.ab+" Spielen mit Smite, sonst blass). Es zählt der letzte Schlag."),t);return box;
+  };
+  window.TW_monsterTafel=monsterTafel;
   /* Rekorde aus allen Spielen */
   const records=(list=MATCHES)=>{
     const P={};
@@ -8961,7 +9013,7 @@ const CUPIMG=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJgAAADKCAYAAABZhIn
       sum(0,"Pleitenserie","Meiste Niederlagen am Stück",e=>e.bl,w("Pleiten"),true),
       sum(6,"Verlierertyp","Niedrigste Siegquote, ab "+enough+" Spielen",e=>e.w/e.g,pct,true,-1),
       sum(7,"Scherbenhaufen","Schlechteste KDA über alle Spiele, ab "+enough+" Spielen",kda,v=>"KDA "+dec(v),true,-1),
-      sum(5,"Stur","Wenigste verschiedene Champions pro Spiel",e=>e.ch.size/e.g,v=>dec(v*10)+" auf 10 Spiele",true,-1)]];
+      sum(5,"Stur","Wenigste verschiedene Champions pro Spiel",e=>e.ch.size/e.g,v=>dec(v*10)+" auf 10 Spiele",true,-1)],monster(list).pokale];
   };
 
   const CRACK='<svg class="crack" viewBox="0 0 152 202" aria-hidden="true"><path d="M82 34l-9 22 13 12-12 24 9 14M74 92l-14 8M86 68l13 5" fill="none" stroke="#14060a" stroke-width="2.4"/><path d="M84 34l-9 22 13 12-12 24 9 14" fill="none" stroke="#ff9a8a" stroke-width=".7" opacity=".7"/></svg>';
@@ -9027,11 +9079,12 @@ const CUPIMG=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJgAAADKCAYAAABZhIn
     const tabs=el("div","ctabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Wessen Schrank");
     ["",...names].forEach(n=>{const b=btn("ctab"+(n===pick?" on":""),n||"Alle",()=>{pick=n;renderCabinet();view0.querySelector(".ctab.on")?.focus()});b.setAttribute("aria-pressed",n===pick);tabs.appendChild(b)});
     view0.appendChild(tabs);
-    const good=wander(WANDER,false),shame=wander(SCHANDE,true),[rg,rb]=records();
-    if(!pick){view0.append(schrank("Die Besten","Wanderpokale: Wer den Preis am häufigsten geholt hat, behält ihn",good),schrank("Die Schlimmsten","Dasselbe in peinlich",shame),schrank("Rekorde","Aus allen gespielten Runden",rg),schrank("Negativrekorde","Will keiner, hat aber jemand",rb));return}
+    const good=wander(WANDER,false),shame=wander(SCHANDE,true),[rg,rb,rm]=records();
+    if(!pick){view0.append(schrank("Die Besten","Wanderpokale: Wer den Preis am häufigsten geholt hat, behält ihn",good),schrank("Die Schlimmsten","Dasselbe in peinlich",shame),schrank("Rekorde","Aus allen gespielten Runden",rg),schrank("Negativrekorde","Will keiner, hat aber jemand",rb));
+      const tafel=monsterTafel();if(tafel)view0.children[3].before(schrank("Drachen und Monster","Wer insgesamt am meisten gemacht hat",rm),tafel);return}
     const head=el("div","chead"),p=playerBy(pick),list=by[pick],bad=list.filter(t=>t.bad).length,txt=el("div");
     if(p)head.appendChild(face(p,"sface"));txt.append(el("b","",pick),el("small","",list.length+" Preise, davon "+bad+" peinlich"));head.appendChild(txt);if(window.TW_spieler)head.appendChild(btn("small primary","Spielerseite",()=>TW_spieler(pick)));view0.appendChild(head);
-    const held=[...good,...rg,...shame,...rb].filter(t=>t.who===pick),g=grouped(list).map(t=>Object.assign(t,{who:pick}));
+    const held=[...good,...rg,...rm,...shame,...rb].filter(t=>t.who===pick),g=grouped(list).map(t=>Object.assign(t,{who:pick}));
     if(held.length)view0.appendChild(schrank("Aktuell im Besitz","Wanderpokale und Rekorde, bis jemand sie wegholt",held,true));
     const a=g.filter(t=>!t.bad),b=g.filter(t=>t.bad);
     if(a.length)view0.appendChild(schrank("Ehrenpreise","Von den Spieleabenden",a,true));
@@ -10514,6 +10567,9 @@ const KLANG={"boomA":"T2dnUwACAAAAAAAAAAAHAAAAAAAAAJ/2RaoBE09wdXNIZWFkAQI4AYC7AA
     auf({id:"abende",farbe:"blau",label:"Abende dabei",wert:String(abende.length),klein:"längster Abend: "+pl(lang.length,"Spiel","Spiele"),mini:()=>kette(G.slice(-24)),titel:pl(abende.length,"Abend","Abende"),text:"Zusammen "+dec(std)+" Stunden im Spiel. Der längste Abend war der "+datum(lang[0].m.date)+" mit "+pl(lang.length,"Spiel","Spielen")+".",
       panel:()=>{const d=el("div","w-abende");abende.slice().reverse().forEach(l=>{const z=el("div");z.append(el("strong","",sessionDay(l[0].m.date).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"})),kette(l),el("b","",siege(l)+" zu "+(l.length-siege(l))));d.append(z)});return[teil("Jeder Abend",d,legende())]}});
     const tode=summe(G,g=>g.x.d),alleMin=tode?dec(summe(G,g=>g.m.dur)/60/tode):"",best=f=>V.filter(g=>(f(g.x)||0)>0&&g.m.players.every(y=>(f(y)||0)<=(f(g.x)||0))).length,fb=G.filter(g=>g.x.fb).length;
+    const mo=window.TW_monster&&TW_monster().spieler.find(e=>e.name===p.name);
+    if(mo)auf({id:"monster",farbe:"gold",label:"Drachen",wert:num(mo.drake),klein:mo.fdrake+"× der erste, "+mo.elder+" Elder, "+mo.baron+" Baron",titel:"Drachen und Monster",nav:"Drachen",text:"Gezählt aus "+pl(mo.g,"Spiel","Spielen")+" auf der Kluft. Es zählt der letzte Schlag.",
+      panel:()=>[teil("Selbst gemacht",liste([["Drachen",mo.drake],["Drachen je Jungle-Spiel",mo.jg?mo.jd/mo.jg:null],["Erster Drache",mo.fdrake],["Elder-Drachen",mo.elder],["Barone",mo.baron],["Herolde",mo.herald]].map(([t,v])=>({t,w:t==="Drachen je Jungle-Spiel"?(v===null?"nie gejungelt":dec(v)):num(v)})))),TW_monsterTafel(p.name)]});
     auf({id:"tode",farbe:"hell",label:"Tode insgesamt",wert:num(tode),klein:tode?"alle "+alleMin+" Minuten einer":"unsterblich",titel:pl(tode,"Tod","Tode"),nav:"Summen",text:tode?"Das ist im Schnitt alle "+alleMin+" Minuten einer.":"Noch kein einziges Mal gestorben.",
       panel:()=>[teil("Alles zusammengezählt",liste([["Kills",g=>g.x.k],["Tode",g=>g.x.d],["Assists",g=>g.x.a],["Schaden",g=>g.x.dmg],["Eingesteckter Schaden",g=>g.x.taken],["Geheilt",g=>g.x.heal],["Gold",g=>g.x.gold],["Minions und Monster",g=>g.x.cs],["Türme",g=>g.x.turrets]].map(([t,f])=>{const v=summe(G,f);return{t,s:(v/G.length>=100?num(v/G.length):dec(v/G.length))+" pro Spiel",w:num(v)}})))]});
     if(pokale.length){const n={};pokale.forEach(t=>(n[t.title]=n[t.title]||[]).push(t));const l=Object.entries(n).sort((a,b)=>b[1].length-a[1].length),bad=pokale.filter(t=>t.bad).length;
@@ -10690,7 +10746,7 @@ const KLANG={"boomA":"T2dnUwACAAAAAAAAAAAHAAAAAAAAAJ/2RaoBE09wdXNIZWFkAQI4AYC7AA
   };
 
   /* ---- Seite einer Person ---- */
-  const GRUPPEN=[["Wie gut",["leistung","staerken","typ","platz","team"]],["Siege und wann es läuft",["siege","modus","zeit","laenge","seite","abende"]],["Einzelne Spiele und Rekorde",["best","schlimm","rekorde","multi","tode","kurios"]],["Leute, Champions, Pokale",["duo","angst","champ","geheim","pokale"]]];
+  const GRUPPEN=[["Wie gut",["leistung","staerken","typ","platz","team"]],["Siege und wann es läuft",["siege","modus","zeit","laenge","seite","abende"]],["Einzelne Spiele und Rekorde",["best","schlimm","rekorde","multi","monster","tode","kurios"]],["Leute, Champions, Pokale",["duo","angst","champ","geheim","pokale"]]];
   const seite=z=>{
     const p=z.p,F=felder(p),box=el("div","sp-seite"),kopf=el("header","sp-kopfzeile"),t=el("div"),werte=el("dl","sp-werte"),add=(k,v)=>{const d=el("div"),dd=el("dd");dd.append(v);d.append(el("dt","",k),dd);werte.append(d)};
     t.append(el("h2","",p.name),werte);kopf.append(face(p,"sp-gross"),t);if(z.G.length)kopf.append(btn("w-knopf","3D-Wand",()=>TW_wand(p.name)));box.append(kopf);
