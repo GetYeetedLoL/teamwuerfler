@@ -1,4 +1,5 @@
 <!doctype html>
+<!--build:1798393444-->
 <html lang="de">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -7660,6 +7661,12 @@ dialog.gl[open]{grid-template-columns:minmax(0,1fr)}html:has(dialog.gl[open]){ov
 .ns-face .gl-nase{scale:1}.ns-wer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.ns-wer .da::after{content:" ✓";color:#7be0a0}.ns-wer [aria-pressed=true]{outline:2px solid var(--gold)}
 .v2dlg.nasedlg .ns-face .fz{border-radius:50%!important}
 #tonfeld .mehr-ein{width:100%}#tonfeld .mehr-ein summary{cursor:pointer;font-size:14px;color:#8f9bb8;padding:6px 2px}#tonfeld .mehr-ein button{margin-top:6px}
+/* v33: letzte Siegerehrungen */
+.abende h2{margin:0}
+.ab-hinweis{margin:0;opacity:.75}
+.ab-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid rgba(232,200,122,.25);border-radius:10px;background:rgba(10,14,28,.6)}
+.ab-kopf{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ab-kopf span{opacity:.7;font-size:13px}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -8411,7 +8418,7 @@ async function discordDialog(){
   let missing;try{missing=[].concat((await discordCall()).missing||[])}catch(e){alert(oldStarter);return}
   const d=el("dialog","v2dlg dsetup"),list=el("div","didlist");
   const state=el("p",missing.length?"dwarn":"zwhen",missing.length?"⚠️ In daten\\discord.txt fehlt noch: "+missing.join(", "):"✅ Bot-Token und Channels sind eingetragen.");
-  st.players.filter(p=>!p.guest).slice().sort((a,b)=>(b.on-a.on)||a.name.localeCompare(b.name,"de")).forEach(p=>{
+  st.players.slice().sort((a,b)=>(b.on-a.on)||a.name.localeCompare(b.name,"de")).forEach(p=>{
     const row=el("label","didrow"),i=el("input");i.value=p.discord||"";i.inputMode="numeric";i.placeholder="Discord-ID";i.maxLength=22;i.setAttribute("aria-label","Discord-ID von "+p.name);
     i.oninput=()=>{const v=i.value.replace(/\D/g,"");i.value=v;i.classList.toggle("bad",v!==""&&v.length<15);if(v.length>=15)p.discord=v;else delete p.discord;save()};
     row.append(face(p),el("b","",p.name),i);list.appendChild(row);
@@ -11648,10 +11655,11 @@ if(window.ONLINE){
     label();
     let was=st.draft&&st.draft.at;setInterval(()=>{const at=st.draft&&st.draft.at;label();if(at!==was){was=at;over.hide()}},1000);
   }  /* neue Fassung online? Dann Bescheid sagen, statt mit der alten weiterzulaufen */
-  let tag="";
+  /* GitHub liefert je Server andere ETags, deshalb zaehlt der Baustempel am Anfang der Datei */
+  const meiner=+(([...document.childNodes,...document.documentElement.childNodes,...document.head.childNodes].find(n=>n.nodeType===8&&/^build:\d+$/.test(n.data))||{}).data||"").slice(6);
   const check=async()=>{
-    try{const r=await fetch("index.html",{method:"HEAD",cache:"no-store"}),t=r.ok&&r.headers.get("etag");if(!t)return;
-      if(tag&&t!==tag&&!document.querySelector(".tw-new"))document.body.appendChild(btn("small primary tw-new","Neue Version da: neu laden",()=>location.reload()));tag=tag||t}catch(e){}
+    try{const r=await fetch("index.html",{headers:{Range:"bytes=0-299"},cache:"no-store"}),m=r.ok&&/<!--build:(\d+)-->/.exec((await r.text()).slice(0,300));
+      if(m&&meiner&&+m[1]>meiner&&!document.querySelector(".tw-new"))document.body.appendChild(btn("small primary tw-new","Neue Version da: neu laden",()=>location.reload()))}catch(e){}
   };
   check();setInterval(()=>{if(!document.hidden)check()},180000);
 }
@@ -12546,7 +12554,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
 
     bereit(r){if(r.solo)return"";for(const t of[0,1]){const l=r.spieler.filter(p=>sitz(r,p.id).t===t);if(t&&!l.length)continue;if(l.filter(p=>sitz(r,p.id).b).length!==1)return(t?"Rot":"Blau")+" braucht genau einen Tippgeber.";if(l.length<2)return(t?"Rot":"Blau")+" braucht noch jemanden zum Raten."}return""},
     start(r){
-      const z=SZ.saat(SZ.id()),alle=SZ.woerter[r.opt.welt],ei=r.opt.eigen?ziehe("eigen",eigene(),Math.min(4,eigene().length),z):[],hat=new Set(ei.map(glatt));
+      const z=SZ.saat(SZ.id()),alle=SZ.woerter[r.opt.welt],ei=r.opt.eigen?ziehe("eigen",eigene(),Math.min(2,eigene().length),z):[],hat=new Set(ei.map(glatt));
       const w=SZ.misch([...ei,...ziehe(r.opt.welt,alle,30,z).filter(x=>!hat.has(glatt(x))).slice(0,25-ei.length)],z),erst=solo(r)?0:z()<.5?0:1;
       return{w,key:SZ.misch([...Array(9).fill(erst),...Array(8).fill(1-erst),...Array(7).fill(2),3],z),auf:Array(25).fill(false),dran:erst,hin:null,mark:{},log:[],aus:null};
     },
@@ -12555,7 +12563,13 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
       if(r.solo&&a.k==="welt"&&WELT[a.welt]){r.opt.welt=a.welt;r.sitz[id].b=true;r.st=this.start(r);return true}
       if(r.phase==="lobby"){
         if(a.k==="sitz"&&(a.t===0||a.t===1)){if(a.b)r.spieler.forEach(p=>{const q=r.sitz[p.id];if(q&&q.t===a.t)q.b=false});r.sitz[id]={t:a.t,b:!!a.b};return true}
-        if(a.k==="misch"){const l=SZ.misch(r.spieler.map(p=>p.id),Math.random),h=l.length<4?l.length:Math.ceil(l.length/2);r.sitz={};l.forEach((x,i)=>r.sitz[x]={t:i<h?0:1,b:i===0||i===h});return true}
+        if(a.k==="misch"){
+          /* neue Teams sollen auch wirklich neu sein, und Tippgeber wird, wer es am seltensten war */
+          const ids=r.spieler.map(p=>p.id),h=ids.length<4?ids.length:Math.ceil(ids.length/2),alt=ids.map(x=>sitz(r,x).t),war=r.warTipp=r.warTipp||{};
+          let beste=null,wert=1e9;
+          for(let v=0;v<12;v++){const l=SZ.misch(ids,Math.random),gleich=ids.filter((x,i)=>(l.indexOf(x)<h?0:1)===alt[i]).length,w=Math.abs(gleich-ids.length/2);if(w<wert){wert=w;beste=l}}
+          const tipp=team=>SZ.misch(team,Math.random).sort((x,y)=>(war[x]||0)-(war[y]||0))[0];
+          r.sitz={};[beste.slice(0,h),beste.slice(h)].forEach((team,t)=>{if(!team.length)return;const k=tipp(team);war[k]=(war[k]||0)+1;team.forEach(x=>r.sitz[x]={t,b:x===k})});return true}
         if(a.k==="teams"&&result&&result.length===2){r.sitz={};r.spieler.forEach(p=>{const t=result.findIndex(t=>t.rows.some(x=>x.p.name===p.name));r.sitz[p.id]={t:t<0?0:t,b:false}});[0,1].forEach(t=>{const p=r.spieler.find(p=>r.sitz[p.id].t===t);if(p)r.sitz[p.id].b=true});return true}
         if(a.k==="opt"){if(WELT[a.welt])r.opt.welt=a.welt;if(typeof a.eigen==="boolean")r.opt.eigen=a.eigen;return true}
         return false;
@@ -12963,7 +12977,8 @@ function gastFenster(p,ids){
   const mains=champFeld("Mains","Für die Vorschläge im Draft. Unter Stärke 5 bleiben sie verdeckt.",neu?[]:p.mains||[],5),ban=champFeld("Nicht gegen ihn bannen","Höchstens 2, wie bei allen anderen.",neu?[]:gastListe(p.ban),2);
   f.append(el("h2","",neu?"Gast anlegen":p.name+" bearbeiten"));
   if(ids&&ids.length){const g=el("div","gf"),l=el("div","gids");ids.forEach(n=>l.appendChild(btn("small",n,()=>{riot.value=n;name.value=n.split("#")[0]})));g.append(el("span","","Aus der LoL-Lobby, noch nicht in der Liste"),l);f.append(g)}
-  const z=el("div","zwei");z.append(lab("Name",name),lab("Riot-ID",riot,"Kann leer bleiben. Nach dem ersten Spiel wird sie erkannt."));
+  const dc=el("input");dc.maxLength=22;dc.inputMode="numeric";dc.placeholder="Zahl aus Discord";dc.value=neu?"":p.discord||"";dc.oninput=()=>dc.value=dc.value.replace(/\D/g,"");
+  const z=el("div","zwei");z.append(lab("Name",name),lab("Riot-ID",riot,"Kann leer bleiben. Nach dem ersten Spiel wird sie erkannt."),lab("Discord-ID",dc,"Damit der Bot verschieben kann: Rechtsklick auf die Person > Benutzer-ID kopieren."));
   const ende=el("div","gend"),ok=el("button","small primary",neu?"Dazuholen":"Speichern");ok.type="submit";
   if(!neu){const fest=btn("small weg","Fest in die Liste",()=>{if(!sichern())return;delete p.guest;delete p.day;d.close();fertig()});ende.appendChild(fest)}
   ende.append(btn("small","Abbrechen",()=>d.close()),ok);f.append(z,w,ro,mains.w,ban.w,msg,ende);
@@ -12975,7 +12990,8 @@ function gastFenster(p,ids){
     if(t&&!/^[^#]+#[^#]+$/.test(t)){msg.textContent="Die Riot-ID braucht ein #, zum Beispiel Name#EUW.";riot.focus();return false}
     if(t&&st.players.some(q=>q!==p&&lc(q.riot)===lc(t))){msg.textContent="Diese Riot-ID gehört schon jemandem in der Liste.";riot.focus();return false}
     const frei=n;for(let k=2;st.players.some(q=>q!==p&&q.name===n);k++)n=frei+" "+k;
-    const o={name:n,riot:t,roles:rollen,mains:mains.liste.length?mains.liste.slice():null,ban:ban.liste.join(", ")};
+    const did=dc.value;if(did&&did.length<15){msg.textContent="Die Discord-ID ist zu kurz, das sind etwa 18 Ziffern.";dc.focus();return false}
+    const o={discord:did,name:n,riot:t,roles:rollen,mains:mains.liste.length?mains.liste.slice():null,ban:ban.liste.join(", ")};
     if(neu)st.players.push(p=Object.assign({on:true,guest:true,day:today(),at:Date.now(),skill:round1(clamp(v)),note:""},o));
     else{const alt=keyOf(p);if(fmt(p.skill)!==fmt(v))setSkillCard(p,clamp(v));Object.assign(p,o,{skill:round1(clamp(v))});schluessel(alt,keyOf(p))}
     return true}
@@ -13701,6 +13717,72 @@ const GALA={};
     };
     setTimeout(()=>{const b=ONLINE.live.on;ONLINE.live.on=(w,p)=>{b(w,p);if(w==="cast")ONLINE.uncast(p).then(spiel).catch(()=>{})}},0);
   }
+}
+/* ===== v33: Tab mit den letzten Siegerehrungen, Spielende loest die Teams, Discord-ID im Bearbeiten-Fenster ===== */
+{
+  /* ---- Discord-ID bei jeder Person ---- */
+  const lab=el("label","","Discord-ID"),dc=el("input");dc.maxLength=22;dc.inputMode="numeric";dc.placeholder="Zahl aus Discord, für den Bot";lab.appendChild(dc);
+  dc.oninput=()=>dc.value=dc.value.replace(/\D/g,"");
+  ($("edTag").closest("label")||$("edTag")).after(lab);
+  const altEd=openEditor,altSave=$("edForm").onsubmit;
+  openEditor=function(p){dc.value=p.discord||"";return altEd.apply(this,arguments)};
+  $("edForm").onsubmit=function(e){
+    const v=dc.value.trim();
+    if(v&&v.length<15){e.preventDefault();$("edMsg").textContent="Die Discord-ID ist zu kurz, das sind etwa 18 Ziffern.";dc.focus();return}
+    if(editing){if(v)editing.discord=v;else delete editing.discord}
+    return altSave.apply(this,arguments);
+  };
+
+  /* ---- Spiel zu Ende: alle zurueck (macht gameOver schon), danach Teams aufloesen und zur Startseite ---- */
+  const altEnde=gameOver;
+  gameOver=async function(){
+    if(waitingResult)return;
+    const teams=result;
+    await altEnde.apply(this,arguments);
+    if(!teams||result!==teams)return; /* inzwischen neu gewuerfelt */
+    delete st.lock;delete st.draft;
+    /* lastDraw bleibt fuer den Punktestand, falls das Ergebnis spaeter kommt */
+    if(st.lastDraw){delete st.lastDraw.rows;st.lastDraw.ende=true}
+    result=null;bench=[];rolls=new Map();mission=null;picked=null;
+    $("count").hidden=true;$("count").replaceChildren(); /* ein noch offenes Aufdecken schliessen */
+    save();renderFriends();renderLobby();showView("lobby");scrollTo(0,0);
+  };
+  const altLobby=renderLobby;
+  renderLobby=function(){altLobby.apply(this,arguments);if(!result&&st.lastDraw&&st.lastDraw.ende&&!waitingResult)document.querySelectorAll(".gameover").forEach(n=>n.remove())};
+
+  /* ---- Tab: Siegerehrungen ---- */
+  const box=el("div","view abende");box.id="viewShows";box.hidden=true;document.querySelector(".main").prepend(box);
+  const tagVon=m=>sessionDay(m.date).toDateString();
+  /* was der Admin live gezeigt hat, wird gemerkt, damit es spaeter genau so wieder laeuft */
+  const altStart=startShow;
+  startShow=function(was){
+    altStart.apply(this,arguments);
+    const g=window.GALA&&GALA.stand&&GALA.stand();
+    if(window.ONLINE&&ONLINE.admin&&g&&g.d&&typeof was==="string"){st.shows=[{tag:was,d:g.d},...(st.shows||[]).filter(s=>s.tag!==was)].slice(0,6);save()}
+  };
+  function zeigen(was){
+    if(!window.GALA||!GALA.oeffnen)return altStart(was);
+    const alt=(st.shows||[]).find(s=>s.tag===was);
+    let d=alt&&alt.d;
+    if(!d){let folien=[];try{folien=showSlides(was)}catch(e){console.error(e)}try{d=GALA.bauen(was,folien)}catch(e){console.error(e)}}
+    if(!d)return altStart(was);
+    GALA.oeffnen(d,0,false,true); /* nur auf diesem Geraet, niemand wird mitgezogen */
+  }
+  function malen(){
+    const tage=nightDays().slice(0,12);
+    box.replaceChildren(el("h2","","Siegerehrungen"),el("p","ab-hinweis",tage.length?"Nur auf deinem Gerät, die anderen sehen davon nichts.":"Noch keine Spiele gespeichert."));
+    tage.forEach(tag=>{
+      const spiele=MATCHES.filter(m=>tagVon(m)===tag).sort((a,b)=>new Date(a.date)-new Date(b.date));
+      const z=el("section","ab-zeile"),kopf=el("div","ab-kopf");
+      kopf.append(el("b","",new Date(tag).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})),el("span","",spiele.length+(spiele.length===1?" Spiel":" Spiele")));
+      const knopf=btn("small primary","Ansehen",()=>zeigen(tag));knopf.setAttribute("aria-label","Siegerehrung ansehen, "+kopf.firstChild.textContent);
+      z.append(kopf,knopf);box.appendChild(z);
+    });
+  }
+  const rv=renderView;renderView=function(){rv();box.hidden=view.name!=="shows";if(view.name==="shows")malen()};
+  const sv=showView;showView=function(n){sv(n);box.hidden=n!=="shows"};
+  const nav=document.querySelector(".top .nav"),kn=el("button","","Ehrungen");kn.type="button";kn.dataset.view="shows";kn.onclick=()=>showView("shows");nav.insertBefore(kn,nav.querySelector('[data-view="shame"]'));
+  renderLobby();
 }
 
 /* ===== v29t: NUR ZUM TESTEN. Alle Memes nacheinander ansehen, niemand sonst sieht es.
