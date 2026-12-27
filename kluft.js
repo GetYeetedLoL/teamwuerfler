@@ -4866,7 +4866,7 @@ export async function grube(host,{spieler,ich,art}){
   D=await drache(art);glut.color.set(D.f);if(aktiv!==b)return null;
   const leute=(await Promise.all(spieler.slice(0,10).map((s,i)=>held(b,s,i,s.id===ich)))).sort((a,c)=>(c.ich||0)-(a.ich||0));
   leute.forEach((h,i)=>{const seite=i%2?1:-1,k=Math.ceil((i+1)/2),w=seite*(.13+k*.3);h.G.position.set(Math.sin(w)*4.3,0,Math.cos(w)*3.7);h.G.rotation.y=Math.atan2(-h.G.position.x,-h.G.position.z-.6);h.pose("att",{tempo:.8+i*.07});h.att=true});
-  const gross=()=>{const hoch=b.breit<1.05;K.fov=hoch?50:42;b.kd=hoch?13:12.4;b.ky=hoch?4.4:3.7;b.zy=hoch?2.5:3.5;K.updateProjectionMatrix()};b.gross=gross;gross();
+  const gross=()=>{const hoch=b.breit<1.05;K.fov=hoch?58:50;b.kd=hoch?13:12.4;b.ky=hoch?4.4:3.7;b.zy=hoch?2.5:3.5;K.updateProjectionMatrix()};b.gross=gross;gross();
   b.tun.add(dt=>{zt+=dt;U.t.value+=dt*(1+wut*.8);wut=Math.max(0,wut-dt*1.4);rueck=Math.max(0,rueck-dt*2.2);U.fl.value+=((tot?0:.44+wut*.2)-U.fl.value)*dt*4;U.r.value+=(Math.min(1,rueck+blick)-U.r.value)*Math.min(1,dt*9);licht.value=Math.max(0,licht.value-dt*3.4);blick=Math.max(0,blick-dt);
     if(!tot)D.G.position.y=D.y+Math.sin(zt*2.3)*.18;D.G.rotation.y=Math.sin(zt*.5)*.14;D.G.position.z=-.6-rueck*.5;
     w0.forEach(g=>{const[x,y,q,o]=g.userData.o;g.position.set(x+Math.sin(zt*.4+o)*1.1,y+Math.sin(zt*.7+o*2)*.5,q+Math.cos(zt*.3+o));g.material.opacity=.35+.5*Math.abs(Math.sin(zt*1.4+o))});

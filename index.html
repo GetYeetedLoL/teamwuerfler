@@ -1,5 +1,5 @@
 <!doctype html>
-<!--build:1798393444-->
+<!--build:1798394401-->
 <html lang="de">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -4063,6 +4063,13 @@ function interPopup(i){
   wahwah();
 }
 
+/* MVP ueberall nach derselben Rechnung (Siegerehrung, Recap, MVP-Karte): Schnitt der Leistung wie bei den Punkten,
+   und mindestens in der Haelfte der Spiele des Abends dabei, bei mehreren Spielen mindestens zweimal */
+function abendWert(games){
+  const need=games.length<2?1:Math.max(2,Math.ceil(games.length/2));
+  return riot=>{const v=games.map(m=>gamePerf(m).get(riot)).filter(Boolean);return v.length>=need?v.reduce((a,x)=>a+x.perf,0)/v.length:NaN};
+}
+
 /* ---------- Abend-Recap als Bild ---------- */
 function recapData(pickDay){
   if(!MATCHES.length)return null;
@@ -4081,7 +4088,7 @@ function recapData(pickDay){
     if(a!==b&&e&&e.g>=2&&(!duo||e.w/e.g>duo.w/duo.g||e.w/e.g===duo.w/duo.g&&e.g>duo.g))duo={a,b,w:e.w,g:e.g}}));
   const kills=best(list,x=>x.s.maxK),deaths=best(list,x=>x.s.maxD),streak=best(list,x=>x.s.best);
   const rows=[
-    ["MVP",best(pool,score).p.name,"bester Schnitt aus KDA und Siegen"],
+    ["MVP",(w=>{const l=list.filter(x=>Number.isFinite(w(x.p.riot)));return(l.length?best(l,x=>w(x.p.riot)):best(pool,score)).p.name})(abendWert(games)),"beste Leistung im Schnitt"],
     ["Inter",voted?voted[0]:feeder.p.name,voted?voted[1]+"× gewählt":dec(feeder.s.d/feeder.s.g)+" Tode pro Spiel"],
     ["Bestes Duo",duo?duo.a.p.name+" + "+duo.b.p.name:"–",duo?duo.w+" Siege aus "+duo.g:"zu wenig gemeinsame Spiele"],
     ["Kill-Rekord",kills.p.name,kills.s.maxK+" Kills in einem Spiel"],
@@ -4350,7 +4357,7 @@ function showSlides(day){
     slides.push({icon:"🤡",title:"Inter des Abends",teaser:"Trommelwirbel für die Clownsnase …",how:"Wer am häufigsten zum Inter gewählt wurde, sonst wer am meisten gestorben ist.",who:inter[1],why:inter[2],bad:true});
     const flop=podium("🥶","Die Flop 3 des Abends","Wir müssen reden.","(Kills + ¾ Assists − Tode) je Spiel, plus Bonus für die Siegquote. Die niedrigsten zuerst.",score,-1,v=>dec(v)+" Punkte",true);
     if(flop)slides.splice(slides.length-1,0,flop);
-    const crown=podium("👑","Das MVP-Podest","Und die Krone geht an …","(Kills + ¾ Assists − Tode) je Spiel, plus Bonus für die Siegquote.",score,1,v=>dec(v)+" Punkte",false,true);
+    const mvpWert=abendWert(games),crown=podium("👑","Das MVP-Podest","Und die Krone geht an …","Dieselbe Rechnung wie bei den Punkten und der MVP-Karte: KDA, Beteiligung, Schaden, Tode, Gold-Nutzung, Sicht und Sieg.",e=>mvpWert(e.riot),1,v=>(v>0?"+":"")+dec(Math.round(v*100)/10),false,true);
     slides.push(crown||{icon:"👑",title:"MVP des Abends",teaser:"Und die Krone geht an …",who:mvp[1],why:mvp[2],final:true});
   }
   return slides;
@@ -7150,7 +7157,7 @@ button.sz-person:hover,.sz-person.vorn{border-color:var(--g2);background:#16233f
 @keyframes szzahl{0%{transform:translateY(16px) scale(1.5);opacity:0}16%{transform:none;opacity:1}65%{opacity:1}100%{transform:translateY(-52px);opacity:0}}
 
 /* ---- Smite-Duell ---- */
-.sz .sz-smite{display:block;max-width:none;height:clamp(430px,68vh,720px);cursor:crosshair}
+.sz .sz-smite{display:block;max-width:none;height:clamp(500px,84vh,940px);cursor:crosshair}
 .sz-smite.flach{background:linear-gradient(rgba(5,9,20,.1),rgba(5,9,20,.7)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Shyvana_0.jpg) 50% 20%/cover}
 .sz-boss{position:absolute;top:18px;left:50%;translate:-50%;width:min(660px,calc(100% - 32px))}
 .sz-bosskopf{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-bottom:6px;text-shadow:0 2px 5px #000}
@@ -7297,7 +7304,7 @@ button.sz-person:hover,.sz-person.vorn{border-color:var(--g2);background:#16233f
   .sz-kartenspiel{grid-template-columns:minmax(0,1fr);gap:18px}.sz-kbuehne{padding:0;width:min(100%,400px);margin:0 auto}
 }
 @container sz (max-width:560px){
-  .sz .sz-smite{height:clamp(430px,calc(100dvh - 250px),640px)}.sz-boss{top:12px}.sz .sz-hp{height:30px}
+  .sz .sz-smite{height:clamp(470px,calc(100dvh - 170px),760px)}.sz-boss{top:12px}.sz .sz-hp{height:30px}
   .sz-bahn{left:22px!important;right:22px!important;bottom:32px!important}.sz-bahn>i span{display:none}.sz-bahn>i:nth-of-type(1) span{translate:calc(-50% + 26px) calc(-50% + 2px)}.sz-bahn>i:nth-of-type(1) span,.sz-bahn>i:nth-of-type(3) span,.sz-bahn>i:nth-of-type(7) span{display:block}
   .sz-bahnkopf{width:26px;height:26px}.sz-bahnkopf.ich{width:34px;height:34px}
   .sz-tafel .sz-antwort input{flex:1 1 100%}.sz-tafel .sz-antwort .small{flex:1 1 100%;min-height:52px}
@@ -7667,6 +7674,47 @@ dialog.gl[open]{grid-template-columns:minmax(0,1fr)}html:has(dialog.gl[open]){ov
 .ab-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid rgba(232,200,122,.25);border-radius:10px;background:rgba(10,14,28,.6)}
 .ab-kopf{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ab-kopf span{opacity:.7;font-size:13px}
+
+/* ---- eigene Bilder: liegt die Datei neben der Seite, wird sie benutzt, sonst bleibt alles wie vorher ---- */
+.sz .sz-spiel.g-wer::before{background:url("bild-werwars.jpg") 50% 50%/cover,var(--art) 50% 20%/cover}
+.sz .sz-spiel.g-code::before{background:url("bild-codeword.jpg") 50% 50%/cover,var(--art) 50% 20%/cover}
+.w-league.sz-code{background:linear-gradient(rgba(5,10,24,.82),rgba(5,10,24,.92)),url("bild-codeword.jpg") 50% 50%/cover,url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Ryze_0.jpg) 50% 20%/cover}
+/* ---- Wer war's: Akte auf dem Schreibtisch ---- */
+.sz .ww{margin:clamp(8px,2vw,26px);rotate:-.25deg;background:repeating-linear-gradient(transparent 0 33px,rgba(90,80,55,.13) 33px 34px),radial-gradient(ellipse at 20% 0,#eee8d8,#d3cbb5);box-shadow:inset 0 0 0 1px #a99f86,inset 0 58px 0 #b9ae92,0 22px 44px rgba(0,0,0,.55),10px 12px 0 -2px #bdb397}
+.ww::before{content:"";position:absolute;top:-14px;right:46px;width:92px;height:30px;rotate:4deg;background:rgba(232,214,150,.72);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ww::after{content:"STRENG GEHEIM";position:absolute;right:150px;top:13px;rotate:-5deg;padding:2px 12px;border:4px double #a3121f;color:#a3121f;font:700 20px/1.2 var(--hd);opacity:.55;pointer-events:none}
+@media(max-width:620px){.sz .ww{margin:4px;rotate:none}.ww::after{display:none}}
+.ww-z{rotate:-.6deg}.ww-z:nth-child(even){rotate:.7deg}
+/* ---- Codeword: Platten liegen sichtbar auf dem Tisch ---- */
+.sz .sz-brett>*{box-shadow:0 4px 0 rgba(0,0,0,.45),0 8px 16px rgba(0,0,0,.35)}
+/* ---- Codeword: Kartentisch ---- */
+.sz .sz-code{position:relative;padding:clamp(12px,2.2vw,28px);gap:18px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.sz-cteam{position:relative;overflow:hidden;isolation:isolate;border:1px solid rgba(232,200,122,.35);border-bottom-width:5px;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.sz-cteam b{font-size:clamp(46px,6vw,76px)}
+.sz-cteam::after{content:"";position:absolute;z-index:-1;inset:0 0 0 40%;background:50% 18%/cover;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 55%);mask:linear-gradient(90deg,transparent,#000 55%)}
+.w-league .sz-cteam.f0::after{background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Garen_0.jpg)}
+.w-league .sz-cteam.f1::after{background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Darius_0.jpg);inset:0 40% 0 0;-webkit-mask:linear-gradient(270deg,transparent,#000 55%);mask:linear-gradient(270deg,transparent,#000 55%)}
+.sz-cteam.f1{text-align:right;grid-template-columns:1fr auto}.sz-cteam.f1 b{grid-column:2;grid-row:1/span 2}.sz-cteam.f1 strong,.sz-cteam.f1 span{grid-column:1}.sz-cteam.f1 strong{grid-row:1}
+.sz-cteam.an{box-shadow:0 0 22px rgba(232,200,122,.45)}
+.sz-cmitte{border-block:1px solid rgba(232,200,122,.4);background:linear-gradient(90deg,transparent,rgba(232,200,122,.1),transparent)}
+.sz .sz-brett{gap:clamp(5px,1.1vw,13px)}
+.sz .sz-wort{min-height:clamp(78px,12vh,124px);transition:translate .18s cubic-bezier(.16,1,.3,1),filter .18s}
+@media(hover:hover){.sz .sz-wort:has(>button:hover:not(:disabled)){translate:0 -4px;filter:brightness(1.18)}}
+.w-league .sz-wort{clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),calc(100% - 11px) 100%,11px 100%,0 calc(100% - 11px),0 11px);background:linear-gradient(160deg,#f3dc9b,#8a6c33 38%,#c8aa6e 62%,#5c4622)}
+.w-league .sz-wort>button:first-child{margin:2px;width:calc(100% - 4px);height:calc(100% - 4px);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);text-shadow:0 2px 4px rgba(0,0,0,.8)}
+.w-league .sz-wort::before,.w-league .sz-wort::after{content:"";position:absolute;left:50%;width:9px;height:9px;translate:-50%;rotate:45deg;background:#e8cf8e;border:1px solid #3d2f16;pointer-events:none;z-index:1}
+.w-league .sz-wort::before{top:3px}.w-league .sz-wort::after{bottom:3px}
+.sz-wort.auf>button:first-child{opacity:.5}
+@media(prefers-reduced-motion:reduce){.sz .sz-wort{transition:none}}
+@container sz (max-width:560px){.sz-cteam::after{display:none}.sz .sz-wort{min-height:66px}}
+/* ---- die eigenen Bilder gross zeigen ---- */
+/* Codeword: der ganze Kartentisch ist der Kopf, Blau liegt auf dem blauen Tuch, Rot auf dem roten, der Hinweis auf der Karte */
+.sz .w-league .sz-ckopf{min-height:clamp(230px,50cqi,520px);padding:clamp(10px,3cqi,34px);align-items:center;background:url("bild-codeword.jpg") 50% 50%/cover,#1a120c;border:1px solid #6d5a34}
+.sz .w-league .sz-cmitte{background:rgba(8,10,22,.84);border:1px solid rgba(232,200,122,.55);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.sz .w-league .sz-cteam{box-shadow:0 10px 26px rgba(0,0,0,.55)}
+/* Wer war's: erst der Schreibtisch in voller Breite, darauf die Akte */
+.sz .sz-buehne:has(>.ww){padding:36cqi clamp(0px,2cqi,22px) 18px;background:url("bild-werwars.jpg") 50% 0/100% auto,#10161c;border:1px solid #6d5a34}
+.sz .sz-buehne:has(>.ww)>.sz-stand{justify-self:start;padding:4px 12px;background:rgba(5,9,20,.82)}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -10313,15 +10361,24 @@ const KLANG={"boomA":"T2dnUwACAAAAAAAAAAAHAAAAAAAAAJ/2RaoBE09wdXNIZWFkAQI4AYC7AA
     life:(m,x)=>(x.d||0)+((x.d||0)===1?" Tod":" Tode"),
     eff:(m,x)=>"Schaden pro Gold Platz "+platz(m,x,y=>y.gold?(y.dmg||0)/y.gold:0)+" von "+m.players.length,
     vis:(m,x)=>"Sicht "+(x.vision||0)};
-  const gruende=e=>{
+  const gruende=(e,alle)=>{
     const aram=isAram(e.m.mode),voll=(e.v.perf-.15)*.7;if(aram&&!e.roh)return[{t:e.x.win?"ARAM, normal gespielt":"ARAM, Niederlage zählt nicht",w:0}];
     const f=aram&&voll?e.roh/voll:1,l=Object.keys(TEXT).map(k=>({t:TEXT[k](e.m,e.x),w:PERFW[k]*e.v.z[k]*.7*f}));
     l.push({t:e.x.win?"Sieg":"Niederlage",w:(e.x.win?.105:-.105)*f});
-    return l.filter(g=>Math.abs(g.w)>=(aram?.01:.05)).sort((a,b)=>Math.abs(b.w)-Math.abs(a.w));
+    return l.filter(g=>alle||Math.abs(g.w)>=(aram?.01:.05)).sort((a,b)=>Math.abs(b.w)-Math.abs(a.w));
   };
   const trail=p=>{const log=[];if(p&&p.riot)drift(p.riot,null,log);return log.map(e=>Object.assign(e,{d:e.to-e.from,roh:schub(e.v,e.m),voll:(e.v.perf-.15)*.7}))};
   const deckel=e=>isAram(e.m.mode)&&Math.abs(e.roh)>=.2&&Math.abs(e.d)>.19?"Mehr als 0,2 Punkte gibt es in ARAM nicht.":Math.abs(e.voll)>1&&Math.abs(e.d)>.95?"Mehr als 1 Punkt pro Spiel geht nicht.":Math.abs(e.to)>=5&&Math.abs(e.d)<Math.min(1,Math.abs(e.roh))-.04?"Grenze von 5 Punkten erreicht.":"";
-  const grundListe=(e,n)=>{const r=el("span","pgrund");gruende(e).slice(0,n).forEach(g=>{const s=el("span","",g.t+" ");s.appendChild(isAram(e.m.mode)?el("b",g.w>.005?"plus":g.w<-.005?"minus":"null",zwei(g.w)):el("b",art(g.w),punkt(g.w)));r.appendChild(s)});return r};
+  /* Die Einzelposten muessen zusammen genau die angezeigten Punkte ergeben: auf Zehntel (ARAM Hundertstel) so runden, dass die Summe stimmt */
+  const teile=(e,n)=>{
+    const roh=gruende(e,true),m=isAram(e.m.mode)?100:10,ziel=Math.round(e.d*m);
+    if(deckel(e)||!roh.length||Math.abs(roh.reduce((a,g)=>a+g.w,0)-e.d)>.02)return gruende(e).slice(0,n);
+    const l=roh.map(g=>({t:g.t,x:g.w*m,z:Math.floor(g.w*m)}));let rest=ziel-l.reduce((a,g)=>a+g.z,0);
+    l.slice().sort((a,b)=>(b.x-b.z)-(a.x-a.z)).forEach(g=>{if(rest>0){g.z++;rest--}});
+    const da=l.filter(g=>g.z).sort((a,b)=>Math.abs(b.x)-Math.abs(a.x)),zeig=da.length>n?da.slice(0,n-1):da,sonst=da.slice(zeig.length).reduce((a,g)=>a+g.z,0);
+    return[...zeig,...(sonst?[{t:"Rest",z:sonst}]:[])].map(g=>({t:g.t,w:g.z/m}));
+  };
+  const grundListe=(e,n)=>{const r=el("span","pgrund");teile(e,n).forEach(g=>{const s=el("span","",g.t+" ");s.appendChild(isAram(e.m.mode)?el("b",g.w>.005?"plus":g.w<-.005?"minus":"null",zwei(g.w)):el("b",art(g.w),punkt(g.w)));r.appendChild(s)});return r};
   const stand=p=>{const b=basis(p),f=fest(p);return f?"Karte von Hand auf "+f+" gesetzt":b?"Karte "+clampCard(b)+" → "+clampCard(b+drift(p.riot).o):"Noch keine Karte"};
 
   /* ---- Bausteine fuer die Spielerseite ---- */
@@ -11999,7 +12056,7 @@ const SZ={};
     ["inter","Mal Inter des Spiels","z",p=>st.shame.filter(s=>s.key===keyOf(p)).length,ganz,"Einträge in der Hall of Shame"],
     ["duo","Spielt am häufigsten mit","t",duo]
   ].map(([id,t,art,f,zeig,frage])=>({id,t,art,f,zeig,frage}));
-  function glatt(s){return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
+  function glatt(s){return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ß/g,"ss").replace(/[^a-z0-9]/g,"")}
   SZ.glatt=glatt;
   let merk={};
   /* alle mit Namen und mindestens 3 Spielen; ohne Spieldaten (nur Ansicht) alle */
@@ -12284,23 +12341,26 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
   /* ---- Tieftauchen: sieben Fragen, je seltener die Antwort, desto tiefer ---- */
   let champs=null;
   const ladeChamps=()=>champs?Promise.resolve(champs):(async()=>{const g=async u=>(await fetch("https://ddragon.leagueoflegends.com"+u,{signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined})).json(),v=(await g("/api/versions.json"))[0];return champs=Object.values((await g("/cdn/"+v+"/data/de_DE/champion.json")).data)})();
-  const BEKANNT="yasuo lux jinx ahri teemo garen zed yone ezreal thresh leesin katarina darius ashe caitlyn vayne kaisa leagueoflegends vi missfortune ekko akali blitzcrank morgana masteryi sett jhin senna leona nautilus amumu malphite veigar annie tryndamere volibear pyke lucian syndra orianna briar viego".split(" ");
+  const BEKANNT="yasuo lux jinx ahri teemo garen zed yone ezreal thresh leesin katarina darius ashe caitlyn vayne kaisa vi missfortune ekko akali blitzcrank morgana masteryi sett jhin senna leona nautilus amumu malphite veigar annie tryndamere volibear pyke lucian syndra orianna briar viego warwick lulu sona janna soraka nasus renekton rammus shaco vladimir kayle xayah rakan zyra twistedfate fizz draven jax fiora aatrox sylas graves kayn khazix kassadin".split(" ");
   /* bekannt = flach. Was bei euch oft gespielt wird, zaehlt ebenfalls als naheliegend */
   const tiefeChamps=l=>{
     const c={};MATCHES.forEach(m=>m.players.forEach(x=>{const k=SZ.glatt(x.champion);c[k]=(c[k]||0)+1}));
-    const wert=x=>{const a=SZ.glatt(x.id),b=SZ.glatt(x.name),i=BEKANNT.indexOf(a);return(c[a]||c[b]||0)*6+(i<0?0:60-i)+SZ.saat(a)()*5},s=[...l].sort((a,b)=>wert(b)-wert(a));
-    return s.map((x,i)=>({n:x.name,a:[x.id],s:Math.round(10+90*(s.length>1?i/(s.length-1):1))}));
+    /* Punkte nach festen Regeln statt nach Platz in der Liste: 100 weniger Abzug dafuer, wie bekannt der Champion allgemein ist
+       (60, 45 oder 25) und wie oft er bei euch gespielt wird (bis 40). Wen keiner kennt und keiner spielt, der gibt immer 100 */
+    const spiele=Math.max(1,MATCHES.length);
+    return l.map(x=>{const a=SZ.glatt(x.id),n=c[a]||c[SZ.glatt(x.name)]||0,i=BEKANNT.indexOf(a),kennt=i<0?0:i<20?60:i<45?45:25,hier=n?Math.min(40,10+n/spiele*150):0;
+      return{n:x.name,a:[x.id],s:Math.max(10,Math.round((100-kennt-hier)/5)*5)}});
   };
   const fest=t=>{const l=t.split(";").map(x=>x.trim().split("="));return l.map((x,i)=>({n:x[0],a:x.slice(1),s:Math.round(10+90*i/(l.length-1))}))};
   const LISTEN=[
     ["Nenne einen Beschwörerzauber","Blitz=Flash=Aufblitzen;Entzünden=Ignite;Teleport=TP=Teleportation;Zerschmettern=Smite;Heilen=Heal=Heilung;Erschöpfen=Exhaust=Erschöpfung;Geist=Ghost;Barriere=Barrier;Läutern=Cleanse=Läuterung;Schneeball=Mark=Markieren;Klarheit=Clarity"],
     ["Nenne einen Rang in League","Gold;Silber=Silver;Bronze;Eisen=Iron;Platin=Platinum;Diamant=Diamond=Dia;Herausforderer=Challenger;Smaragd=Emerald;Meister=Master;Großmeister=Grandmaster;Ungewertet=Unranked"],
-    ["Nenne eine Region aus Runeterra","Demacia;Noxus;Ionia;Piltover;Zhaun=Zaun;Freljord;Shurima;Bilgewasser=Bilgewater;Schatteninseln=Shadow Isles;Ixtal;Targon=Mount Targon;Bandle=Bandle Stadt=Bandle City;Die Leere=Leere=Void;Ikathia"],
+    ["Nenne eine Region aus Runeterra","Demacia;Noxus;Ionia;Piltover;Zaun=Zhaun;Freljord;Shurima;Bilgewasser=Bilgewater;Schatteninseln=Shadow Isles;Ixtal;Targon=Mount Targon;Bandle=Bandle Stadt=Bandle City;Die Leere=Leere=Void;Ikathia"],
     ["Nenne etwas auf der Kluft, das man töten kann","Drache=Drake=Dragon;Baron=Nashor=Baron Nashor;Vasall=Minion=Minions=Vasallen;Herold=Rift Herald=Herald;Krabbe=Scuttle=Flusskrabbe;Ältestendrache=Elder=Elder Drake;Blauer Buff=Blue=Blauer Wächter=Bluebuff;Roter Buff=Red=Redbuff;Wölfe=Wolf=Wolves;Gromp=Frosch;Raptoren=Hühner=Raptors;Krugs=Golems;Belagerungsvasall=Kanone=Cannon=Kanonenminion;Leerenlarven=Grubs=Voidgrubs=Larven;Pflanze=Honeyfruit=Blast Cone;Auge=Ward=Kontrollauge;Atakhan"],
     ["Nenne eine Ausrede nach einem verlorenen Game","Jungler=Jungle Diff=Jungle Gap=Jungle;Lag=Lags=Ping=Internet;Team=Teammates=Mein Team;Müde=Müdigkeit=Schlaf;Botlane=Bot Gap=ADC=Bot;Support=Supp Diff;Autofill=Autofilled=Falsche Rolle;Matchmaking=Riot=Losers Queue;Maus=Meine Maus;Tilt=Getiltet;Tastatur;Hunger=Essen;Kalte Hände;Handy=Telefon=Anruf;Mama=Mutter=Eltern;Katze=Hund=Haustier;Stuhl;Sonne=Blendung;Mercury in Retrograde=Horoskop=Sterne"],
-    ["Nenne etwas, das man für einen Zockerabend braucht","PC=Computer=Laptop;Maus;Tastatur;Headset=Kopfhörer;Bier=Alkohol;Energy=Energydrink=Red Bull=Monster;Pizza;Chips=Snacks;Freunde=Leute=Mates;Discord;Internet=WLAN;Stuhl=Gamingstuhl;Monitor=Bildschirm;Strom;Mikrofon=Mikro;Wasser;Mauspad;Kaffee=Mate;Decke;Taschentücher;Geduld=Nerven"],
+    ["Nenne etwas, das man für einen Zockerabend braucht","PC=Computer=Laptop;Controller=Gamepad;Cola=Getränk=Getränke;Maus;Tastatur;Headset=Kopfhörer;Bier=Alkohol;Energy=Energydrink=Red Bull=Monster;Pizza;Chips=Snacks;Freunde=Leute=Mates;Discord;Internet=WLAN;Stuhl=Gamingstuhl=Sessel;Monitor=Bildschirm;Strom;Mikrofon=Mikro;Wasser;Mauspad;Kaffee=Mate;Decke;Taschentücher;Geduld=Nerven"],
     ["Nenne eine Rune, die man als Hauptrune wählt","Elektrisieren=Electrocute;Eroberer=Conqueror;Griff der Unsterblichen=Grasp=Griff;Blitzkadenz=Lethal Tempo=Tödliches Tempo=Tödlicher Rhythmus;Fußfeger=Fleet=Leichtfüßigkeit=Fleet Footwork;Dunkle Ernte=Dark Harvest;Komet=Arcane Comet=Arkaner Komet;Aery=Beschwörung Aery;Erster Schlag=First Strike;Phasenrausch=Phase Rush;Wächter=Guardian;Nachbeben=Aftershock;Hagel der Klingen=Hail of Blades=Klingenhagel;Verschärfter Angriff=Press the Attack=PTA;Gletscheraugment=Glacial=Glacial Augment;Entsiegeltes Zauberbuch=Zauberbuch=Spellbook"],
-    ["Nenne ein Land, das bei den Worlds schon ein Team hatte","Südkorea=Korea;China;USA=Amerika;Deutschland;Taiwan;Frankreich;Spanien;Vietnam;Brasilien;England=Großbritannien=UK;Schweden;Türkei;Japan;Russland;Australien;Dänemark;Mexiko;Kanada;Chile;Argentinien"]
+    ["Nenne ein Land, das bei den Worlds schon ein Team hatte","Südkorea=Korea;China;USA=Amerika=Vereinigte Staaten;Deutschland;Taiwan;Frankreich;Spanien;Vietnam;Brasilien;England=Großbritannien=UK=Vereinigtes Königreich;Schweden;Türkei;Japan;Russland;Australien;Dänemark;Mexiko;Kanada;Chile;Argentinien"]
   ].map(([t,l],i)=>({id:"f"+i,t,l:()=>fest(l)}));
   const cf=(id,t,f)=>({id,t,l:()=>tiefeChamps(champs.filter(f))}),gespielt=f=>{const s=new Set();MATCHES.forEach(m=>m.players.forEach(x=>{if(f(x))s.add(SZ.glatt(x.champion))}));return x=>s.has(SZ.glatt(x.id))||s.has(SZ.glatt(x.name))};
   const FRAGEN=()=>{
@@ -12310,7 +12370,10 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
       cf("kurz","Nenne einen Champion mit höchstens 4 Buchstaben",c=>SZ.glatt(c.name).length<=4),cf("lang","Nenne einen Champion mit mindestens 9 Buchstaben",c=>SZ.glatt(c.name).length>=9),
       cf("zeichen","Nenne einen Champion mit Leerzeichen, Punkt oder Apostroph im Namen",c=>/[^\p{L}]/u.test(c.name)),cf("mana","Nenne einen Champion ganz ohne Mana",c=>c.partype!=="Mana"),
       cf("weit","Nenne einen Champion mit mindestens 575 Reichweite",c=>c.stats.attackrange>=575),cf("schnell","Nenne einen Champion mit mindestens 345 Lauftempo",c=>c.stats.movespeed>=345),
-      cf("nah","Nenne einen Nahkämpfer",c=>c.stats.attackrange<=225)];
+      cf("nah","Nenne einen Nahkämpfer",c=>c.stats.attackrange<=225),
+      cf("schwer","Nenne einen Champion, den Riot als schwer einstuft (8 von 10 oder mehr)",c=>c.info.difficulty>=8),cf("leicht","Nenne einen Champion, den Riot als leicht einstuft (3 von 10 oder weniger)",c=>c.info.difficulty<=3),
+      cf("magie","Nenne einen Champion mit sehr viel Magieschaden (Riot-Wert 8 oder mehr)",c=>c.info.magic>=8),cf("zwei","Nenne einen Champion mit zwei Klassen, zum Beispiel Kämpfer und Tank",c=>c.tags.length===2),
+      cf("ende","Nenne einen Champion, dessen Name auf a endet",c=>/a$/i.test(c.name))];
     if(MATCHES.length>=5){
       out.push(cf("cg","Nenne einen Champion, der bei uns schon gespielt wurde",gespielt(()=>true)),cf("cw","Nenne einen Champion, mit dem bei uns jemand gewonnen hat",gespielt(x=>x.win)),
         cf("ck","Nenne einen Champion, der bei uns mal 15 Kills hatte",gespielt(x=>x.k>=15)),cf("cd","Nenne einen Champion, der bei uns mal 12-mal gestorben ist",gespielt(x=>x.d>=12)));
@@ -12318,7 +12381,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
       const L=SZ.leute();
       L.filter(e=>e.p.skill>=5&&new Set(e.G.map(g=>g.x.champion)).size>=5).forEach(e=>out.push(cf("p"+e.key,"Nenne einen Champion, den "+e.name+" bei uns schon gespielt hat",gespielt(x=>false)&&(c=>e.G.some(g=>[c.id,c.name].some(n=>SZ.glatt(n)===SZ.glatt(g.x.champion)))))));
       SZ.brauchbar(L).filter(k=>k.frage).forEach(k=>{const l=L.filter(e=>e.w[k.id]!==null).sort((a,b)=>b.w[k.id]-a.w[k.id]),n=Math.ceil(l.length/2),g=l[n-1].w[k.id];
-        out.push({id:"w"+k.id,t:"Nenne jemanden von uns mit mindestens "+SZ.text(k,g)+" "+k.frage,l:()=>{const m=l.filter(e=>e.w[k.id]>=g);return m.map((e,i)=>({n:e.name,a:[],s:Math.round(10+90*(m.length>1?i/(m.length-1):1))}))}})});
+        out.push({id:"w"+k.id,t:"Nenne jemanden von uns mit mindestens "+SZ.text(k,g)+" "+k.frage.replace(/Siege\b/,"Siegen"),l:()=>{const m=l.filter(e=>e.w[k.id]>=g);return m.map((e,i)=>({n:e.name,a:[],s:Math.round(10+90*(m.length>1?i/(m.length-1):1))}))}})});
     }
     return out;
   };
@@ -12332,13 +12395,19 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     const nah=namen.map(([n,e])=>[abstand(n,q),n.length,e]).filter(([d,l])=>d<=(l>=8?2:l>=5?1:0)).sort((a,b)=>a[0]-b[0]);return nah.length?nah[0][2]:null;
   };
   SZ.fragenZahl=()=>ladeChamps().then(()=>FRAGEN().filter(f=>f.l().length>=4).length);
-  const sieben=(l,seed)=>{/* Reihenfolge haengt je Frage nur am Startwert: ein neues Game wuerfelt den Tag nicht um */const o=l.map(f=>[SZ.saat(seed+f.id)(),f]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),w=[];for(const n of[2,99])for(const f of o)if(w.length<7&&!w.includes(f)&&w.filter(x=>x.id[0]===f.id[0]).length<n)w.push(f);return w};
+  /* hoechstens zwei Fragen derselben Art je Runde */
+  const familie=id=>/^f\d/.test(id)?"fest":/^t[A-Z]/.test(id)?"klasse":/^b[A-Z]$/.test(id)?"buchstabe":/^c.$/.test(id)?"beiuns":/^p/.test(id)?"person":id[0]==="w"&&id!=="weit"?"wert":"eigenschaft";
+  const sieben=(l,seed)=>{/* Reihenfolge haengt je Frage nur am Startwert: ein neues Game wuerfelt den Tag nicht um */const o=l.map(f=>[SZ.saat(seed+f.id)(),f]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),w=[];for(const n of[2,99])for(const f of o)if(w.length<7&&!w.includes(f)&&w.filter(x=>familie(x.id)===familie(f.id)).length<n)w.push(f);return w};
   /* Tagesrunde: was gestern dran war, kommt heute nicht */
   const fragenWahl=(l,seed)=>{const t=/^tauch(\d{4}-\d\d-\d\d)$/.exec(seed);if(!t)return sieben(l,seed);const g=sieben(l,"tauch"+new Date(Date.parse(t[1]+"T12:00:00Z")-864e5).toISOString().slice(0,10)).map(f=>f.id),r=l.filter(f=>!g.includes(f.id));return sieben(r.length>=20?r:l,seed)};
+  /* die letzten fuenf Runden merkt sich das Geraet, das den Raum fuehrt */
+  const ohneLetzte=(l,seed)=>{
+    if(/^tauch\d{4}/.test(seed))return fragenWahl(l,seed); /* die Tagesrunde ist fuer alle gleich */
+    const dran=SZ.lies("tauch-fragen",[]),frisch=l.filter(f=>!dran.includes(f.id));return sieben(frisch.length>=14?frisch:l,seed)};
   let laedt="";
   const vorbereiten=r=>{
     const s=r.st,k=r.id+s.seed;if(laedt===k)return;laedt=k;
-    const fertig=ohne=>{const alle=FRAGEN().filter(f=>f.l().length>=4),w=fragenWahl(alle,s.seed);SZ.zug({k:"fragen",seed:s.seed,fr:w.map(f=>({t:f.t,l:f.l()}))})};
+    const fertig=ohne=>{const alle=FRAGEN().filter(f=>f.l().length>=4),w=ohneLetzte(alle,s.seed);SZ.merke("tauch-fragen",[...SZ.lies("tauch-fragen",[]),...w.map(f=>f.id)].slice(-35));SZ.zug({k:"fragen",seed:s.seed,fr:w.map(f=>({t:f.t,l:f.l()}))})};
     ladeChamps().catch(()=>ladeChamps()).then(()=>fertig(),()=>{/* ohne Champion-Liste gehen die festen Fragen trotzdem */champs=[];fertig();champs=null}).catch(e=>console.error(e));
   };
 
@@ -12566,8 +12635,12 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
         if(a.k==="misch"){
           /* neue Teams sollen auch wirklich neu sein, und Tippgeber wird, wer es am seltensten war */
           const ids=r.spieler.map(p=>p.id),h=ids.length<4?ids.length:Math.ceil(ids.length/2),alt=ids.map(x=>sitz(r,x).t),war=r.warTipp=r.warTipp||{};
+          /* gemerkt wird, wer wie oft zusammen war: so spielt nach und nach jeder mit jedem */
+          const paare=SZ.lies("code-paare",{}),name=x=>(r.spieler.find(p=>p.id===x)||{}).name||x,paar=(x,y)=>[name(x),name(y)].sort().join("|");
+          const teile=l=>[l.slice(0,h),l.slice(h)],jedes=(l,f)=>teile(l).forEach(t=>t.forEach((x,i)=>t.slice(i+1).forEach(y=>f(paar(x,y)))));
           let beste=null,wert=1e9;
-          for(let v=0;v<12;v++){const l=SZ.misch(ids,Math.random),gleich=ids.filter((x,i)=>(l.indexOf(x)<h?0:1)===alt[i]).length,w=Math.abs(gleich-ids.length/2);if(w<wert){wert=w;beste=l}}
+          for(let v=0;v<150;v++){const l=SZ.misch(ids,Math.random);let w=Math.random();jedes(l,k=>w+=(paare[k]||0)*4);w+=Math.abs(ids.filter((x,i)=>(l.indexOf(x)<h?0:1)===alt[i]).length-ids.length/2);if(w<wert){wert=w;beste=l}}
+          jedes(beste,k=>paare[k]=(paare[k]||0)+1);SZ.merke("code-paare",paare);
           const tipp=team=>SZ.misch(team,Math.random).sort((x,y)=>(war[x]||0)-(war[y]||0))[0];
           r.sitz={};[beste.slice(0,h),beste.slice(h)].forEach((team,t)=>{if(!team.length)return;const k=tipp(team);war[k]=(war[k]||0)+1;team.forEach(x=>r.sitz[x]={t,b:x===k})});return true}
         if(a.k==="teams"&&result&&result.length===2){r.sitz={};r.spieler.forEach(p=>{const t=result.findIndex(t=>t.rows.some(x=>x.p.name===p.name));r.sitz[p.id]={t:t<0?0:t,b:false}});[0,1].forEach(t=>{const p=r.spieler.find(p=>r.sitz[p.id].t===t);if(p)r.sitz[p.id].b=true});return true}
@@ -12757,7 +12830,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
   const FALSCH=["Im Kreis laufen","Den Shop besuchen","Flash verschwenden","Emotes spammen","Am Turm stehen","Allein sterben","Recall abbrechen","Pings verteilen","Den Poro füttern","Ulti ins Leere","Nexus beschützen","In Büschen warten"];
   function szene(war,vor){
     const M=MATCHES.filter(m=>m.players&&m.players.length>=6&&m.dur>300);if(!M.length)return null;
-    for(let n=0;n<80;n++){const m=wahl(M),x=wahl(m.players),p=byRiot(x.name);if(!p)continue;const am="Am "+tag(m)+" "+wo(m)+", "+mn(m)+" Minuten: ",G=TW_FELD.spiele(p),art=wahl(["wer","wer","zahl","worin","worin"].filter(k=>n>50||k!==vor));let q=null;
+    const dran=SZ.lies("wer-dran",[]);for(let n=0;n<80;n++){const m=wahl(M),x=wahl(m.players),p=byRiot(x.name);if(!p)continue;const marke=m.gameId+":"+x.name;if(n<60&&dran.includes(marke))continue;const am="Am "+tag(m)+" "+wo(m)+", "+mn(m)+" Minuten: ",G=TW_FELD.spiele(p),art=wahl(["wer","wer","zahl","worin","worin"].filter(k=>n>50||k!==vor));let q=null;
       if(art==="wer"){const l=[];
         if(x.d>=11)l.push([am,x.win?" stirbt "+x.d+" Mal und gewinnt trotzdem.":" stirbt "+x.d+" Mal. Einmal davon war es bestimmt Pech."]);
         if(x.k>=14)l.push([am,x.win?" holt "+x.k+" Kills und lässt niemandem etwas übrig.":" holt "+x.k+" Kills und verliert trotzdem."]);
@@ -12768,7 +12841,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
         if(l.length){const[a,b]=wahl(l);q={art,a,b,w:p.name,auf:"Wem hängst du das an?"}}
       }else if(art==="zahl"){const l=[[am+p.name+" stirbt "," Mal.",x.d,x.d>=5],[am+p.name+" macht "," Kills.",x.k,x.k>=5],[p.name+" ist in unseren Games insgesamt "," Mal gestorben.",G.reduce((s,g)=>s+(g.x.d||0),0),G.length>=5],[p.name+" hat bei uns insgesamt "," Kills geholt.",G.reduce((s,g)=>s+(g.x.k||0),0),G.length>=5],[am+p.name+" steht am Ende bei "," Minions.",x.cs,m.mode==="CLASSIC"&&x.cs>30],[p.name+" hat bei uns schon "," verschiedene Champions gespielt.",new Set(G.map(g=>g.x.champion)).size,G.length>=6]].filter(z=>z[3]&&Number.isFinite(z[2])&&z[2]>2);if(l.length){const z=wahl(l);q={art,a:z[0],b:z[1],w:tz(z[2]),auf:"Welche Zahl würden dir die anderen glauben?"}}
       }else{const l=BESTE.filter(([k])=>!(m.mode!=="CLASSIC"&&(k==="vision"||k==="cs"))&&x[k]>0&&m.players.every(y=>y===x||(y[k]||0)<x[k]));if(l.length)q={art,a:am+"Eine Sache kann "+p.name+" besser als alle anderen: ",b:".",w:wahl(l)[1],auf:"Erfinde etwas, das nach "+p.name+" klingt."}}
-      if(q&&!war.includes(q.a+q.b)){war.push(q.a+q.b);return q}}
+      if(q&&!war.includes(q.a+q.b)){war.push(q.a+q.b);SZ.merke("wer-dran",[...dran,marke].slice(-60));return q}}
     return null}
   const RUNDEN=6,norm=t=>SZ.glatt(t)||String(t).trim().toLowerCase();
   /* Luegen zusammenlegen, Wahrheit dazu, auf mindestens vier auffuellen */
@@ -12890,7 +12963,8 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
     const pflueck=(f,i)=>{h.weg.add(i);f.mini=i;f.rueck=true;if(h.weg.size===10&&!h.ohne){h.ohne=true;h.info.textContent="Alle Minions weggehookt. Keine Deckung mehr!";setTimeout(()=>H===h&&h.ph==="los"&&(h.info.textContent=""),2200)}};
     const zeiger=e=>{if(!h.api)return null;const q=h.api.punkt(e.clientX,e.clientY);if(q)h.maus=q;return q};let druck=false;
     const geh=(q,zeig)=>{const p=ich();if(!q||!p||!h.lebt)return;lauf(p,q.x,q.z);if(zeig)h.api.klick(p.tx,p.tz);sage()};
-    h.feld.oncontextmenu=e=>e.preventDefault();
+    /* Rechtsklick steuert die Figur: auch knapp neben dem Feld darf kein Browser-Menue aufgehen */
+    document.oncontextmenu=e=>{if(h.feld.isConnected&&h.feld.offsetParent&&!e.target.closest("input,textarea"))e.preventDefault()};
     h.feld.onpointerdown=e=>{if(e.target.closest("button"))return;e.preventDefault();const q=zeiger(e);if(!q)return;if(h.scharf){h.wirf(q);return}druck=true;geh(q,true)};
     h.feld.onpointermove=e=>{const q=zeiger(e);if(druck&&e.buttons)geh(q)};h.feld.onpointerup=h.feld.onpointercancel=h.feld.onpointerleave=()=>druck=false;
 
@@ -13387,7 +13461,7 @@ const GALA={};
     const pod=mvp&&mvp.podium?mvp.podium.map(p=>p.who):mvp?[mvp.who]:top.slice(0,3).map(e=>e.n);
     const pts=(alt.find(s=>s.pts)||{}).pts;
     fest.push({art:"mvp",t:"podest",ton:"gold",titel:"MVP "+(einzeln?"des Games":"des Abends")+": "+pod[0],text:"KDA "+runde((heute[pod[0]].k+heute[pod[0]].a)/Math.max(1,heute[pod[0]].d),"d")+", "+heute[pod[0]].w+" von "+heute[pod[0]].g+(heute[pod[0]].g===1?" Spiel":" Spielen")+" gewonnen.",
-      platz:pod.map(n=>wer(n,{gross:kda(heute[n]),sieg:heute[n].w+"/"+heute[n].g+" Siege"})),mehr:{titel:"Alle Punkte",wie:"(Kills + ¾ Assists − Tode) je Spiel plus Bonus für Siege.",liste:liste(e=>wert[e.n],1).map(x=>({...x,on:pod.includes(x.n)})),f:"d",u:"Punkte",fakten:pts?pts.slice(0,10).map(({p,e})=>[p.name,(e.d>0?"+":"")+runde(e.d,"d")+" Punkte"]):undefined}});
+      platz:pod.map(n=>wer(n,{gross:kda(heute[n]),sieg:heute[n].w+"/"+heute[n].g+" Siege"})),mehr:{titel:"Alle Leistungen",wie:"Dieselbe Rechnung wie bei den Punkten und der MVP-Karte: KDA, Beteiligung, Schaden, Tode, Gold-Nutzung, Sicht und Sieg.",liste:liste(e=>Math.round(abendWert(games)(e.riot)*100)/10,1).map(x=>({...x,on:pod.includes(x.n)})),f:"d",u:"Leistung",fakten:pts?pts.slice(0,10).map(({p,e})=>[p.name,(e.d>0?"+":"")+runde(e.d,"d")+" Kartenpunkte"]):undefined}});
 
     /* ein Meme pro Siegerehrung (v29) */
     if(pool.length>3)fest.forEach(s=>{const r=s.art==="mvp"?[pod[0],"Wer holt die Krone?"]:s.gag==="grau"?[s.a.n,"Wer hat am härtesten gefeedet?"]:s.art==="spiel"?[s.a.n,"Wer hatte das stärkste Spiel?"]:null;
