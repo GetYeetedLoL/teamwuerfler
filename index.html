@@ -1,5 +1,5 @@
 <!doctype html>
-<!--build:1798394401-->
+<!--build:1798399701-->
 <html lang="de">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -1122,6 +1122,7 @@ dialog#showBox>.showx{z-index:7;cursor:pointer}
     </div>
     <label>Eigene Beschreibung<textarea id="edNote" maxlength="160" rows="2" placeholder="z. B. Ult immer zu spät, aber mit Stil"></textarea></label>
     <div><span class="cap">Rollen (keine = Autofill)</span><div id="edRoles"></div></div>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="edFuellt" style="width:20px;height:20px;flex:none">Füllt gern: wird öfter auf andere Rollen gesetzt, damit die anderen ihre bekommen</label>
     <label>Main-Champions, mit Komma getrennt<input id="edMains" maxlength="80"></label>
     <label>Bannverbot (höchstens 2 Champions, mit Komma)<input id="edBan" maxlength="40"></label>
     <div class="grid2">
@@ -1429,6 +1430,50 @@ function renderFriends(){
 
 /* Rollenverteilung: beste Zuordnung Spieler -> je eine eigene Rolle (3 = Wunschrolle, 1 = Autofill, 0 = off-role) */
 const rs=(p,r)=>!p.roles.length?1:(p.roles.includes(r)?3:0);
+/* Auf einer fremden Rolle zaehlt jemand 2,5 Punkte schwaecher, bei der Auslosung und in der Teamstaerke */
+const OFF_MALUS=2.5,fremd=(p,r)=>r!=="GOOF"&&p.roles.length>0&&!p.roles.includes(r);
+/* Staerke je Rolle, aus den Spielen gelernt. Die Spieldaten nennen keine Position: Smite ist Jungle, die klar
+   wenigsten CS im Team sind Support, sonst gilt die Rolle aus der Auslosung vor dem Spiel (wird in st.rollen gemerkt). */
+let rollenStand="",rollenTab=new Map();
+function rollenSpiele(){
+  const merk=st.rollen||(st.rollen={}),out={};
+  MATCHES.forEach(m=>{
+    if(isAram(m.mode)||m.players.reduce((a,x)=>a+(x.k||0),0)<10)return;
+    const t=new Date(m.date).getTime(),los=(st.drawHist||[]).filter(h=>h.at<=t+3e5&&t-h.at<72e5).pop();
+    if(los){const g=merk[m.gameId]||{};
+      m.players.forEach(x=>{const team=los.teams.map(k=>k.split(",")).find(k=>k.includes(x.name));
+        if(team&&los.roles[x.name]&&los.roles[x.name]!=="GOOF"&&m.players.filter(y=>y.team===x.team&&team.includes(y.name)).length>=3)g[x.name]=los.roles[x.name]});
+      if(Object.keys(g).length)merk[m.gameId]=g}
+    const perf=gamePerf(m);
+    m.players.forEach(x=>{
+      const mit=m.players.filter(y=>y.team===x.team),v=perf.get(x.name);if(!v||mit.length!==5)return;
+      const schnitt=mit.reduce((a,y)=>a+(y.cs||0),0)/5,smite=[].concat(x.spells||[]).includes(11);
+      const r=smite?"JGL":schnitt>0&&mit.every(y=>y===x||(y.cs||0)>(x.cs||0))&&x.cs<.5*schnitt?"SUP":merk[m.gameId]?.[x.name];
+      if(r)(out[x.name]||(out[x.name]=[])).push({r,perf:v.perf});
+    });
+  });
+  return out;
+}
+/* Abzug auf einer Rolle: Startwert (fremd 2,5, sonst 0), mit jedem Spiel dort zaehlt mehr, was wirklich passiert ist */
+function rollenMalus(p,r){
+  if(r==="GOOF")return 0;
+  const start=fremd(p,r)?OFF_MALUS:0;
+  try{
+    const stand=MATCHES.length+"|"+(st.drawHist||[]).slice(-1)[0]?.at;
+    if(stand!==rollenStand){rollenStand=stand;rollenTab=new Map();rollenTab.spiele=rollenSpiele()}
+    const k=keyOf(p)+"|"+p.roles.join()+"|"+r;
+    if(rollenTab.has(k))return rollenTab.get(k);
+    const alle=rollenTab.spiele[p.riot]||[],hier=alle.filter(g=>g.r===r),wunsch=alle.filter(g=>p.roles.includes(g.r));
+    const mittel=l=>l.reduce((a,g)=>a+g.perf,0)/l.length;
+    let m=start;
+    if(hier.length){const gelernt=(mittel(wunsch.length>=3?wunsch:alle)-mittel(hier))*5;
+      m=(start*4+gelernt*hier.length)/(4+hier.length);
+      m=fremd(p,r)?Math.min(4,Math.max(0,m)):Math.min(1.5,Math.max(-1,m))}
+    rollenTab.set(k,m);return m;
+  }catch(e){return start}
+}
+const staerke=(p,r)=>Math.max(1,p.skill-rollenMalus(p,r));
+const teamStaerke=rows=>round1(rows.reduce((a,x)=>a+staerke(x.p,x.role),0));
 function bestRoles(members){
   const m=members.length;if(!m)return{score:0,assign:[]};
   const order=shuffle(members.map((_,i)=>i)),rl=shuffle(ROLES.map(r=>r[0]));
@@ -1515,6 +1560,58 @@ function renderOwnSizes(){
     d.append(el("span","",name),less,el("b","",String(n)),more);box.appendChild(d);
   });
 }
+/* Zwei Teams mit viel Abwechslung: Fairness zaehlt nur locker (eine schiefe Lane ist erlaubt), dafuer kostet es,
+   wenn dieselben zwei wieder zusammen sind, jemand wieder dieselbe Rolle bekommt oder die Botlane sich wiederholt.
+   Gezogen wird zufaellig, gute Aufstellungen nur haeufiger. */
+function solveMix(all,goof){
+  const n=all.length,a=Math.ceil(n/2),namen=new Map(all.map(p=>[p,keyOf(p)])),key=p=>namen.get(p),W=[1,.85,.7,.6,.5,.4,.3,.25];
+  /* die zwei bis drei Schwaechsten der Runde: nicht zusammen auf die Botlane */
+  const grenze=Math.min(6,all.map(p=>p.skill).sort((x,y)=>x-y)[n>=8?2:1]??0);
+  const hist=(st.drawHist||[]).slice(-W.length).reverse().map((h,i)=>({w:W[i],roles:h.roles||{},teams:h.teams.map(k=>k.split(","))}));
+  const paar={},rolle={},bot={};
+  hist.forEach(h=>{
+    h.teams.forEach(t=>{t.forEach(x=>t.forEach(y=>{if(x<y)paar[x+"|"+y]=(paar[x+"|"+y]||0)+h.w}));
+      const b=t.filter(k=>h.roles[k]==="ADC"||h.roles[k]==="SUP").sort();if(b.length===2)bot[b.join("|")]=(bot[b.join("|")]||0)+h.w});
+    for(const k in h.roles)if(h.roles[k]!=="GOOF")rolle[k+"|"+h.roles[k]]=(rolle[k+"|"+h.roles[k]]||0)+h.w;
+  });
+  const zusammen=T=>{let c=0;for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const x=key(T[i]),y=key(T[j]);const s=paar[x<y?x+"|"+y:y+"|"+x]||0;c+=s+.45*s*s}return c};
+  const gleich=T=>{const s=T.map(key).sort().join(",");return hist.slice(0,4).some(h=>h.teams.some(t=>t.slice().sort().join(",")===s))};
+  const aufstellungen=(T,liste)=>{
+    if(goof)return[{c:0,sum:0,assign:T.map(()=>"GOOF"),lane:[]}];
+    return liste.map(pm=>{let c=0,sum=0,schwach=0;const lane=[],b=[];
+      T.forEach((p,i)=>{const r=ROLES[pm[i]][0],w=staerke(p,r),bt=r==="ADC"||r==="SUP";lane[pm[i]]=w;sum+=w;
+        /* Starke duerfen ruhig woanders ran, Schwache eher nicht, und niemand gern zweimal hintereinander */
+        /* wer "Füllt gern" angehakt hat, ist billig auf fremden Rollen und entlastet so die anderen */
+        if(fremd(p,r))c+=(p.fuellt?.25:1)*(Math.min(3.8,Math.max(1.8,3.8-1.1*(p.skill-5)))+(hist[0]&&hist[0].roles[key(p)]&&fremd(p,hist[0].roles[key(p)])?2.5:0)+.8*hist.reduce((a,h)=>a+(h.roles[key(p)]&&fremd(p,h.roles[key(p)])?h.w:0),0));
+        /* eine Wunschrolle zu wiederholen ist erst milder, wird bei einer Serie aber schnell teuer */
+        const oft=rolle[key(p)+"|"+r]||0;c+=(fremd(p,r)?1.3:.6)*oft+.3*oft*oft;
+        /* dreimal hintereinander dieselbe Rolle soll es kaum geben */
+        if(hist[1]&&hist[0].roles[key(p)]===r&&hist[1].roles[key(p)]===r)c+=5;if(bt){b.push(key(p));if(p.skill<=grenze)schwach++}});
+      if(b.length===2)c+=1.5*(bot[b.sort().join("|")]||0);
+      if(schwach===2)c+=4;
+      return{c,sum,lane,assign:pm.map(r=>ROLES[r][0])}}).sort((x,y)=>x.c-y.c).slice(0,20);
+  };
+  const pa=goof?[]:perms(a),pb=goof?[]:perms(n-a),alle=[];
+  for(let mask=0;mask<1<<n;mask++){
+    const A=[],B=[];all.forEach((p,i)=>(mask&1<<i?A:B).push(p));
+    if(A.length!==a||(n===2*a&&!(mask&1)))continue;
+    const diff=A.reduce((s,p)=>s+p.skill,0)-B.reduce((s,p)=>s+p.skill,0);
+    const basis=.9*(zusammen(A)+zusammen(B))+(n>3&&gleich(A)?25:0);
+    const optB=aufstellungen(B,pb);
+    for(const x of aufstellungen(A,pa))for(const y of optB){
+      const d=goof?diff:x.sum-y.sum;
+      let c=basis+x.c+y.c+.45*d*d;
+      for(let r=0;r<5;r++)if(x.lane[r]&&y.lane[r])c+=.15*Math.max(0,Math.abs(x.lane[r]-y.lane[r])-2)**2;
+      alle.push({c,A,B,x,y});
+    }
+  }
+  const min=alle.reduce((m,v)=>Math.min(m,v.c),1e9),los=alle.filter(v=>v.c<=min+12);
+  let summe=0;los.forEach(v=>summe+=v.g=Math.exp((min-v.c)/2.5));
+  let z=Math.random()*summe,wahl=los[los.length-1];
+  for(const v of los){z-=v.g;if(z<=0){wahl=v;break}}
+  const t=[{m:wahl.A,assign:wahl.x.assign},{m:wahl.B,assign:wahl.y.assign}];
+  return Math.random()<.5?t:[t[1],t[0]];
+}
 function buildTeams(){
   const all=shuffle(st.players.filter(p=>p.on));
   const goof=st.format==="goof";
@@ -1525,14 +1622,14 @@ function buildTeams(){
   let teams;
   if(st.mode==="rnd"){
     teams=deal(all);
+  }else if(k===2&&all.length<=10&&sizes[0]===Math.ceil(all.length/2)){
+    teams=solveMix(all,goof);
   }else if(goof){
     /* Goofs ohne Rollen: nur die Stärkesummen angleichen */
     const tries=Array.from({length:300},()=>{const t=deal(shuffle(all.slice()));
       const s=t.map(x=>x.m.reduce((a,p)=>a+p.skill,0));return{t,c:Math.max(...s)-Math.min(...s)}});
     const min=Math.min(...tries.map(x=>x.c));
     teams=pick(tries.filter(x=>x.c<=min+1)).t;
-  }else if(k===2&&all.length<=10){
-    teams=solveDuo(all);
   }else{
     let best=null,bc=1e9;
     for(let r=0;r<30;r++){
@@ -1590,7 +1687,7 @@ function move(from,to){
     }
   }
   const order=r=>ROLES.findIndex(x=>x[0]===r.role);
-  result.forEach(t=>{t.rows.sort((x,y)=>order(x)-order(y));t.sum=round1(t.rows.reduce((s,r)=>s+r.p.skill,0))});syncDraw();save();
+  result.forEach(t=>{t.rows.sort((x,y)=>order(x)-order(y));t.sum=teamStaerke(t.rows)});syncDraw();save();
   say("Lobby",b?a+" ⇄ "+b+" getauscht":a+(to.toBench?" sitzt jetzt auf der Bank":" wechselt nach "+(to.role==="GOOF"?"„"+channel(to.t)+"“":to.role+" in „"+channel(to.t)+"“")));
   renderLobby();
 }
@@ -1623,7 +1720,7 @@ function slot(row,role){
   if(p.note)w.append(el("i","note",p.note));
   if(!p.note||row.quest)w.append(el("i","",quip));
   const t=el("div","tagrole");
-  t.append(el("b",role==="GOOF"||!p.roles.length?"":p.roles.includes(role)?"ok":"off",role),el("span","","Stärke "+fmt(p.skill)));
+  t.append(el("b",role==="GOOF"||!p.roles.length?"":p.roles.includes(role)?"ok":"off",role),el("span","","Stärke "+fmt(p.skill)+(Math.abs(rollenMalus(p,role))>=.3?" · hier "+fmt(round1(staerke(p,role))):"")));
   const av=icon(el("span","ava"),role);hat(av,p);
   li.append(av,w,t);return li;
 }
@@ -1705,6 +1802,7 @@ function openEditor(p){
   const v={edName:p.name,edTag:p.riot||"",edBan:p.ban||"",edNote:p.note||"",edMains:(p.mains||[]).join(", "),edRank:p.rank||"",
     edRg:p.rg??"",edWins:p.wins??"",edGames:p.games??"",edKda:p.kda??"",edSkill:fmt(p.skill)};
   Object.entries(v).forEach(([id,val])=>$(id).value=val);
+  $("edFuellt").checked=!!p.fuellt;
   $("edMsg").textContent="";$("edTitle").textContent=p.name+" bearbeiten";
   renderEdRoles();$("editor").showModal();
 }
@@ -1730,10 +1828,10 @@ $("edForm").onsubmit=e=>{
   if(!name||skill===null){$("edMsg").textContent="Name und eine Stärke zwischen 1 und 10 werden gebraucht.";return}
   if(fmt(editing.skill||0)!==fmt(skill))setSkillCard(editing,clamp(skill));
   const s=readStats(),mains=$("edMains").value.split(",").map(x=>x.trim()).filter(Boolean),tag=$("edTag").value.trim();
-  Object.assign(editing,{name,riot:tag,ban:twoBans($("edBan").value),note:$("edNote").value.trim(),roles:edRoles.slice(),mains:mains.length?mains:null,
+  Object.assign(editing,{name,riot:tag,ban:twoBans($("edBan").value),note:$("edNote").value.trim(),fuellt:$("edFuellt").checked,roles:edRoles.slice(),mains:mains.length?mains:null,
     rank:$("edRank").value,rg:s.rg,wins:s.wins,games:s.games,kda:s.kda,skill:round1(clamp(skill)),calc:calcFrom(s)});
   $("editor").close();
-  if(result)result.forEach(t=>t.sum=round1(t.rows.reduce((a,r)=>a+r.p.skill,0)));
+  if(result)result.forEach(t=>t.sum=teamStaerke(t.rows));
   save();renderFriends();renderLobby();
   say("Lobby",name+" wurde bearbeitet");
 };
@@ -1937,7 +2035,7 @@ async function refreshStats(quiet){
     const r=await (await fetch("/api/stats",{headers:{"X-Teamwuerfler":"1"}})).json();
     const list=[].concat(r.matches||[]);
     if(quiet&&!r.added)return;const had=r.added?achieved(MATCHES):null;if(list.length){list.forEach(m=>m.players=[].concat(m.players||[]));RAW=list;onlyOurs()}
-    applyStats();if(result){result.forEach(t=>t.sum=round1(t.rows.reduce((a,x)=>a+x.p.skill,0)));renderLobby()}save();renderFriends();renderMatrix();if(view.name!=="lobby")renderView();checkResults();crownInter();if(had)announce(had);
+    applyStats();if(result){result.forEach(t=>t.sum=teamStaerke(t.rows));renderLobby()}save();renderFriends();renderMatrix();if(view.name!=="lobby")renderView();checkResults();crownInter();if(had)announce(had);
     say("Stats",r.ok?(r.added?r.added+" neue Spiele geladen":"keine neuen Spiele"):(r.msg||"nicht erreichbar")+" · alte Stats bleiben");
   }catch(e){say("Stats","Abruf fehlgeschlagen. Läuft das Starter-Fenster noch?")}
 }
@@ -7715,6 +7813,41 @@ dialog.gl[open]{grid-template-columns:minmax(0,1fr)}html:has(dialog.gl[open]){ov
 /* Wer war's: erst der Schreibtisch in voller Breite, darauf die Akte */
 .sz .sz-buehne:has(>.ww){padding:36cqi clamp(0px,2cqi,22px) 18px;background:url("bild-werwars.jpg") 50% 0/100% auto,#10161c;border:1px solid #6d5a34}
 .sz .sz-buehne:has(>.ww)>.sz-stand{justify-self:start;padding:4px 12px;background:rgba(5,9,20,.82)}
+/* ===== Codeword am PC: eine Szene im Format 16:9, alles in Prozent der Szene (--w = ihre Breite) ===== */
+@media(min-width:900px) and (min-aspect-ratio:5/4){
+  body:has(#viewGames:not([hidden]) .sz-code) .shell{grid-template-columns:minmax(0,1fr)}
+  body:has(#viewGames:not([hidden]) .sz-code) :is(.social,.poolbar){display:none}
+  .sz .sz-code{--w:min(100vw - 56px,(100dvh - 40px)*16/9);position:relative;display:block;width:var(--w);max-width:none;aspect-ratio:16/9;padding:0;margin:0 auto;justify-self:center;overflow:hidden;scroll-margin:12px;border-radius:calc(var(--w)*.008)}
+  .sz .w-league.sz-code{background:radial-gradient(ellipse at center,rgba(5,9,20,.2) 35%,rgba(5,9,20,.55)),url("bild-codeword.jpg") 50% 50%/100% 100%,#1a120c;border:1px solid #6d5a34}
+  .sz .sz-code>.sz-ckopf{display:contents}
+  .sz .sz-code .sz-ckopf>.sz-cteam{position:absolute;top:3%;width:18%;height:40%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.006);padding:1%;text-align:center;border:2px solid rgba(232,200,122,.4);border-radius:calc(var(--w)*.008);border-bottom-width:calc(var(--w)*.005)}
+  .sz .sz-code .sz-ckopf>.sz-cteam.f0{left:1.5%}.sz .sz-code .sz-ckopf>.sz-cteam.f1{right:1.5%}
+  .sz .sz-code .sz-ckopf>.sz-cteam.an{border-color:var(--g2)}
+  .sz .sz-code .sz-cteam b{font-size:calc(var(--w)*.075);line-height:.85}
+  .sz .sz-code .sz-cteam strong{font-size:calc(var(--w)*.022)}
+  .sz .sz-code .sz-cteam span{font-size:max(12px,var(--w)*.0115)}
+  .sz .sz-code .sz-cteam::after{inset:0;opacity:.34;-webkit-mask:none;mask:none}
+  .sz .sz-code .sz-cmitte{position:absolute;left:21%;width:58%;top:2%;height:15%;min-height:0;z-index:3;padding:0 1%;gap:calc(var(--w)*.004) calc(var(--w)*.014);border-radius:calc(var(--w)*.008);background:rgba(8,10,22,.86);border:1px solid rgba(232,200,122,.55)}
+  .sz .sz-code .sz-cmitte h3{font-size:calc(var(--w)*.028)}
+  .sz .sz-code .sz-cmitte p{flex:0 1 auto;margin:0;font-size:max(12px,var(--w)*.011)}
+  .sz .sz-code .sz-tipp{flex-wrap:nowrap;width:100%}
+  .sz .sz-code .sz-tipp :is(input,select,button){font-size:max(13px,var(--w)*.0125);min-height:0;height:calc(var(--w)*.036)}
+  .sz .sz-code .sz-tipp p{display:none}
+  .sz .sz-code .sz-cmitte button{min-height:0;padding-block:calc(var(--w)*.006);font-size:max(12px,var(--w)*.011)}
+  .sz .sz-code>.sz-brett{position:absolute;left:21%;width:58%;top:19.5%;height:77.5%;grid-template-rows:repeat(5,minmax(0,1fr));gap:calc(var(--w)*.008);z-index:2}
+  .sz .sz-code .sz-wort{min-height:0;height:100%}
+  .sz .sz-code .sz-wort>button:first-child{min-height:0;font-size:min(var(--w)*.0165,150cqi/var(--l))}
+  .sz .sz-code .sz-wort>small{font-size:max(11px,var(--w)*.0085)}
+  .sz .sz-code .auf-knopf{bottom:4%;min-height:0;padding:calc(var(--w)*.003) calc(var(--w)*.008);font-size:max(12px,var(--w)*.0105)}
+  .sz .sz-code>.sz-log{position:absolute;left:1.5%;width:18%;top:46%;bottom:3%;flex-direction:column;flex-wrap:nowrap;overflow:hidden;z-index:2}
+  .sz .sz-code>.sz-log span{font-size:max(12px,var(--w)*.0105)}
+  .sz .sz-code>.sz-leiste{position:absolute;right:1.5%;width:18%;top:46%;bottom:auto;z-index:3}
+  .sz .sz-code>.sz-leiste button{width:100%;font-size:max(12px,var(--w)*.012)}
+}
+/* die alte Abdunkelung der League-Welt wuerde den Kartentisch verdecken */
+@media(min-width:900px) and (min-aspect-ratio:5/4){
+  .sz .w-league.sz-code::before{background:linear-gradient(90deg,rgba(10,38,110,.22),transparent 35% 65%,rgba(100,14,28,.22))}
+}
 </style>
 <script type="text/x-app" id="v2">
 /* ===== Version 2: Würfel-Regeln ===== */
@@ -7724,14 +7857,16 @@ const lc=t=>String(t||"").toLowerCase();
 const byRiot=r=>st.players.find(p=>p.riot&&lc(p.riot)===lc(r));
 const byName=n=>st.players.find(p=>p.name===n);
 const teamDiff=(t,eff)=>t.length===2?Math.abs(t[0].rows.reduce((a,r)=>a+(eff?effSkill(r.p):r.p.skill),0)-t[1].rows.reduce((a,r)=>a+(eff?effSkill(r.p):r.p.skill),0)):0;
-/* Tilt-Schutz: 3 Niederlagen in Folge heute Abend = für die Auslosung 15 % schwächer, also stärkeres Team */
-function tilted3(p){
-  if(!p.riot)return false;
+/* Trostpflaster: nach 2 Niederlagen in Folge heute Abend für die Auslosung 10 % schwächer, ab 3 sind es 15 %, also stärkeres Team */
+function pechSerie(p){
+  if(!p.riot)return 0;
   const l=MATCHES.filter(m=>sessionDay(m.date).toDateString()===today()&&m.players.some(x=>x.name===p.riot))
-    .sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-3);
-  return l.length===3&&l.every(m=>!m.players.find(x=>x.name===p.riot).win);
+    .sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sieg=l.findIndex(m=>m.players.find(x=>x.name===p.riot).win);
+  return sieg<0?l.length:sieg;
 }
-const effSkill=p=>tilted3(p)?p.skill*.85:p.skill;
+const tilted3=p=>pechSerie(p)>=3;
+const effSkill=p=>p.skill*(tilted3(p)?.85:pechSerie(p)===2?.9:1);
 /* Warteliste: wer sitzt aus? Am längsten nicht ausgesetzt zuerst, nie zweimal hintereinander */
 function rotation(){
   if(!st.rota||st.rota.day!==today())st.rota={day:today(),count:{},sat:[],at:0};
@@ -7776,14 +7911,16 @@ buildTeams=function(){
   on.forEach(p=>p.skill=round1(effSkill(p)));
   let best=null,bc=1e9;
   try{
-    for(let i=0;i<10;i++){
+    /* bei zwei Teams waegt solveMix schon ab: nicht noch einmal das Fairste heraussuchen */
+    const gemischt=st.mode==="bal"&&sizes.length===2&&on.length-sitters.length<=10&&sizes[0]===Math.ceil((on.length-sitters.length)/2);
+    for(let i=0;i<(gemischt?1:10);i++){
       const t=baseBuild();
       const c=repeatPenalty(t)+(st.mode==="bal"?3*teamDiff(t)**2+t.flatMap(x=>x.rows).filter(r=>r.p.roles.length&&r.role!=="GOOF"&&!r.p.roles.includes(r.role)).length*2:0);
       if(c<bc){bc=c;best=t}
     }
     /* immer noch exakt dieselben Teams? dann ein Lane-Paar tauschen, solange es fair bleibt */
     const last=(st.drawHist||[]).slice(-1)[0];
-    if(last&&best.length===2&&best.every(t=>last.teams.includes(t.rows.map(r=>keyOf(r.p)).sort().join(",")))){
+    if(!gemischt&&last&&best.length===2&&best.every(t=>last.teams.includes(t.rows.map(r=>keyOf(r.p)).sort().join(",")))){
       const swaps=best[0].rows.map(a=>{const b=best[1].rows.find(r=>r.role===a.role);if(!b)return null;
         const d=Math.abs(best[0].rows.reduce((s,r)=>s+r.p.skill,0)-best[1].rows.reduce((s,r)=>s+r.p.skill,0)-2*(a.p.skill-b.p.skill));return{a,b,d}}).filter(x=>x&&x.d<=3);
       if(swaps.length){const s=pick(swaps.sort((x,y)=>x.d-y.d).slice(0,2)),p=s.a.p,q=s.a.quip;s.a.p=s.b.p;s.a.quip=s.b.quip;s.b.p=p;s.b.quip=q}
@@ -7792,7 +7929,7 @@ buildTeams=function(){
     real.forEach((v,p)=>p.skill=v);
     sitters.forEach(p=>p.on=true);
   }
-  best.forEach(t=>t.sum=round1(t.rows.reduce((a,r)=>a+r.p.skill,0)));
+  best.forEach(t=>t.sum=teamStaerke(t.rows));
   bench=sitters.length?sitters:bench;
   remember(best);
   return best;
@@ -7801,8 +7938,8 @@ buildTeams=function(){
 function useTeams(lists){
   result=lists.map((list,i)=>{
     const br=bestRoles(list),order=r=>ROLES.findIndex(x=>x[0]===r);
-    return{name:SIDES[i][0],color:SIDES[i][1],rule:"",sum:round1(list.reduce((a,p)=>a+p.skill,0)),
-      rows:list.map((p,j)=>mkRow(p,br.assign[j])).sort((a,b)=>order(a.role)-order(b.role))};
+    const rows=list.map((p,j)=>mkRow(p,br.assign[j])).sort((a,b)=>order(a.role)-order(b.role));
+    return{name:SIDES[i][0],color:SIDES[i][1],rule:"",sum:teamStaerke(rows),rows};
   });
   if(st.format==="goof"){setFormat(5)}st.teams=2;
   bench=st.players.filter(p=>p.on&&!lists.flat().includes(p));
@@ -7846,7 +7983,7 @@ slot=function(row,role){
   const t=banTargets(p);
   if(t.length){const box=el("span","tbans");box.appendChild(el("b","","🎯 Bannen"));
     t.forEach(e=>{const c=el("i");c.append(champPic(e.n),e.n+" · "+banInfo(e));box.appendChild(c)});w.appendChild(box)}
-  if(tilted3(p))w.appendChild(el("span","tiltmark","🛟 Tilt-Schutz: bekommt Verstärkung"));
+  if(pechSerie(p)>=2)w.appendChild(el("span","tiltmark","🛟 Trostpflaster: bekommt Verstärkung"));
   return li;
 };
 
@@ -12702,7 +12839,7 @@ SZ.woerter={league:"Aatrox|Ahri|Akali|Akshan|Alistar|Ambessa|Amumu|Anivia|Annie|
           k.animate(r.opt.welt==="minecraft"?[{transform:"scale(1.25)",filter:"brightness(2)"},{transform:"scale(.92)"},{transform:"none"}]:[{transform:"translateZ(0) rotateY(-180deg)"},{transform:"translateZ(130px) rotateY(-80deg)",offset:.45},{transform:"none"}],{duration:r.opt.welt==="minecraft"?300:620,easing:"cubic-bezier(.3,.7,.2,1)"});
           if(kk===3)netz.animate([{translate:"0"},{translate:"-13px 7px"},{translate:"12px -8px"},{translate:"-8px -5px"},{translate:"6px 4px"},{translate:"0"}],{duration:520})}if(k.parentNode!==netz)netz.append(k)});
       /* neues Brett wird ausgeteilt, der Sieg laeuft als Welle durch */
-      if(box.brettNr!==schl){box.brettNr=schl;if(!SZ.ruhig()&&!s.auf.some(Boolean))box.felder.forEach((k,i)=>k.animate([{transform:`translate(${(2-i%5)*70}%,${260-Math.floor(i/5)*60}%) rotate(${(i%5-2)*14}deg) scale(.6)`,opacity:0},{transform:"none",opacity:1}],{duration:460,delay:i*24,fill:"backwards",easing:"cubic-bezier(.16,1,.3,1)"}))}
+      if(box.brettNr!==schl){box.brettNr=schl;setTimeout(()=>box.querySelector(".sz-code")?.scrollIntoView({block:"center",behavior:SZ.ruhig()?"auto":"smooth"}),150);if(!SZ.ruhig()&&!s.auf.some(Boolean))box.felder.forEach((k,i)=>k.animate([{transform:`translate(${(2-i%5)*70}%,${260-Math.floor(i/5)*60}%) rotate(${(i%5-2)*14}deg) scale(.6)`,opacity:0},{transform:"none",opacity:1}],{duration:460,delay:i*24,fill:"backwards",easing:"cubic-bezier(.16,1,.3,1)"}))}
       if(s.aus!==null&&box.ende!==s.w[0]&&!SZ.ruhig())box.felder.forEach((k,i)=>s.key[i]===s.aus&&k.animate([{transform:"none"},{transform:"translateY(-18px) scale(1.07)",filter:"brightness(1.5)"},{transform:"none"}],{duration:560,delay:650+(i%5+Math.floor(i/5))*85,easing:"cubic-bezier(.3,0,.2,1)"}));
       if(netz.children.length>25)[...netz.children].forEach(c=>{if(!box.felder.includes(c))c.remove()});
       if(s.letzt!==undefined&&box.letzt!==s.letzt+s.w[0]){box.letzt=s.letzt+s.w[0];const k=s.key[s.letzt];const mc=r.opt.welt==="minecraft";if(k===3){if(mc)SZ.klang("tnt",.9);else{boom(1.2);wahwah()}}else{SZ.klang(mc?"stein":"karte",.85);if(k!==2)setTimeout(()=>SZ.klang("richtig",.35,k?.84:1),240)}}
